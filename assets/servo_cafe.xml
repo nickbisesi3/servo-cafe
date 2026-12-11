@@ -321,12 +321,22 @@
     <geom type="cylinder" pos="-0.7300 2.1200 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-0.7300 2.2500 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-0.7300 2.3800 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-0.7300 2.5100 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-0.7300 2.6400 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-0.7300 2.7700 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-0.7300 2.9000 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-0.7300 3.0300 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom name="pickup_pad_b" type="cylinder" pos="0.7650 1.6000 0.7815" size="0.2000 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom name="return_pad_b" type="cylinder" pos="0.7650 -1.6000 0.7815" size="0.2000 0.0010" material="amber" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="0.7650 -1.6000 0.7820" size="0.1850 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="0.7300 2.1200 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="0.7300 2.2500 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="0.7300 2.3800 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="0.7300 2.5100 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="0.7300 2.6400 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="0.7300 2.7700 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="0.7300 2.9000 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="0.7300 3.0300 0.7815" size="0.0460 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom name="table_a1_top" type="box" pos="-2.4400 3.9000 0.7600" size="0.4000 0.4600 0.0200" material="glass_top" />
     <geom name="table_a1_leg" type="cylinder" pos="-2.4400 3.9000 0.3700" size="0.0500 0.3700" material="steel" />
     <geom name="table_a1_foot" type="cylinder" pos="-2.4400 3.9000 0.0120" size="0.2600 0.0120" material="steel" />
@@ -1028,6 +1038,166 @@
       <freejoint/>
       <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
     </body>
+    <body name="cup_a4" pos="-0.7300 2.5100 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_a4_1" pos="-0.7300 2.5230 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a4_2" pos="-0.7413 2.5035 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a4_3" pos="-0.7187 2.5035 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a4_4" pos="-0.7410 2.5100 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a4_5" pos="-0.7190 2.5100 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_a5" pos="-0.7300 2.6400 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_a5_1" pos="-0.7300 2.6530 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a5_2" pos="-0.7413 2.6335 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a5_3" pos="-0.7187 2.6335 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a5_4" pos="-0.7410 2.6400 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a5_5" pos="-0.7190 2.6400 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_a6" pos="-0.7300 2.7700 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_a6_1" pos="-0.7300 2.7830 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a6_2" pos="-0.7413 2.7635 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a6_3" pos="-0.7187 2.7635 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a6_4" pos="-0.7410 2.7700 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a6_5" pos="-0.7190 2.7700 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_a7" pos="-0.7300 2.9000 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_a7_1" pos="-0.7300 2.9130 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a7_2" pos="-0.7413 2.8935 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a7_3" pos="-0.7187 2.8935 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a7_4" pos="-0.7410 2.9000 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a7_5" pos="-0.7190 2.9000 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_a8" pos="-0.7300 3.0300 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_a8_1" pos="-0.7300 3.0430 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a8_2" pos="-0.7413 3.0235 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a8_3" pos="-0.7187 3.0235 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a8_4" pos="-0.7410 3.0300 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_a8_5" pos="-0.7190 3.0300 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
     <body name="cone_b" pos="2.3000 5.1900 0.002">
       <freejoint/>
       <geom type="box" size="0.17 0.17 0.012" pos="0 0 0.012" material="amber" mass="1.2"/>
@@ -1162,6 +1332,166 @@
       <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
     </body>
     <body name="boba_b3_5" pos="0.7410 2.3800 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_b4" pos="0.7300 2.5100 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_b4_1" pos="0.7300 2.5230 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b4_2" pos="0.7187 2.5035 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b4_3" pos="0.7413 2.5035 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b4_4" pos="0.7190 2.5100 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b4_5" pos="0.7410 2.5100 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_b5" pos="0.7300 2.6400 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_b5_1" pos="0.7300 2.6530 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b5_2" pos="0.7187 2.6335 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b5_3" pos="0.7413 2.6335 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b5_4" pos="0.7190 2.6400 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b5_5" pos="0.7410 2.6400 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_b6" pos="0.7300 2.7700 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_b6_1" pos="0.7300 2.7830 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b6_2" pos="0.7187 2.7635 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b6_3" pos="0.7413 2.7635 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b6_4" pos="0.7190 2.7700 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b6_5" pos="0.7410 2.7700 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_b7" pos="0.7300 2.9000 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_b7_1" pos="0.7300 2.9130 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b7_2" pos="0.7187 2.8935 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b7_3" pos="0.7413 2.8935 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b7_4" pos="0.7190 2.9000 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b7_5" pos="0.7410 2.9000 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cup_b8" pos="0.7300 3.0300 0.7805">
+      <freejoint/>
+      <geom type="cylinder" size="0.033 0.003" pos="0 0 0.003" material="cup" mass="0.03" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0320 0.0000 0.0480" euler="0 0 0.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 0.0226 0.0480" euler="0 0 45.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0000 0.0320 0.0480" euler="0 0 90.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 0.0226 0.0480" euler="0 0 135.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0320 0.0000 0.0480" euler="0 0 180.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0226 -0.0226 0.0480" euler="0 0 225.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="-0.0000 -0.0320 0.0480" euler="0 0 270.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+      <geom type="box" size="0.002 0.0141 0.0420" pos="0.0226 -0.0226 0.0480" euler="0 0 315.00" material="cup" mass="0.006" friction="1.6 0.02 0.0002"/>
+    </body>
+    <body name="boba_b8_1" pos="0.7300 3.0430 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b8_2" pos="0.7187 3.0235 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b8_3" pos="0.7413 3.0235 0.7980">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b8_4" pos="0.7190 3.0300 0.8200">
+      <freejoint/>
+      <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="boba_b8_5" pos="0.7410 3.0300 0.8200">
       <freejoint/>
       <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
     </body>

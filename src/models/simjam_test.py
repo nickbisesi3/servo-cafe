@@ -205,6 +205,141 @@ class SimJamTest(Generic, EasyResource):
                 "seen_table": order and order["table"], "seen_guests": sorted(order["seats"]) if order else [],
                 "delivered": {}, "error": why, "max_tray_tilt_deg": 0.0, "final": {}}
 
+    async def _full_service(self, robot: str, truths: List[dict], orders: List[Optional[dict]], rush: bool,
+                            debug: bool = False) -> List[dict]:
+        """The full house: set every table on this waiter's side, then clear every table.
+
+        Setting: the kitchen loads a tray for one table, the waiter serves it and brings the empty
+        tray back to the pass for the next. The cups stay with the guests, who start drinking.
+        Clearing: the waiter takes the tray to each table in turn, collects the cups and carries
+        them to the dish return, where the kitchen takes them off the tray for the next table.
+        """
+        w = self.waiters[robot]
+        drive, spin, cup_step = SPEEDS[rush]
+        recs = [{"robot": robot, "table": t["table"], "guests": sorted(t["seats"]),
+                 "seen_table": o and o["table"], "seen_guests": sorted(o["seats"]) if o else [],
+                 "delivered": {}, "error": None, "max_tray_tilt_deg": 0.0, "final": {}}
+                for t, o in zip(truths, orders)]
+        pass_dock = L.dock_pose(robot, L.PICKUP_Y, False, advanced=False)
+        return_dock = L.dock_pose(robot, L.RETURN_Y, False, advanced=False)
+        plans: List[tuple] = []
+        finishing: List[asyncio.Task] = []
+        next_cup, n, stage = 0, 0, "setting"
+
+        async def guests_finish(truth: dict) -> None:
+            await self.clock.sleep(self.seconds_per_guest * len(truth["seats"]))
+            for s in truth["seats"]:
+                await self.props.set_seat(truth["table"], s, DONE)
+
+        async def take_tray(to, rec: dict) -> None:
+            await w.ready_arms()
+            await w.pick_up_tray(min(drive, 120))
+            await self._carry(robot, to, rec, drive, spin)
+
+        try:
+            home = await self._kitchen_snapshot(robot)
+            await w.prepare()
+            w.tray_up = functools.partial(self.props.up, L.tray_name(robot))     # the tray's tilt sensor
+            await w.look_ahead()
+
+            for n, (truth, order, rec) in enumerate(zip(truths, orders, recs)):
+                if not order:
+                    raise RuntimeError(f"the overhead camera saw no waiting guests at table {truth['table']}")
+                table, seats = order["table"], order["seats"]
+                slots = sorted(seat_slot(table, s) for s in seats)
+                seat_of = {seat_slot(table, s): s for s in seats}
+                cup_of = {slot: next_cup + i for i, slot in enumerate(slots)}
+                next_cup += len(slots)
+                plans.append((table, slots, seat_of, cup_of))
+                rec["cups"] = len(slots)
+
+                self._note(robot, f"kitchen loads {len(slots)} cup(s) for table {table}")
+                for slot in slots:
+                    await self.props.load_cup(robot, cup_of[slot], slot)
+                await self.clock.sleep(1.0)
+                self._note(robot, f"carrying the tray to table {table}")
+                await take_tray(L.dock_pose(robot, L.table_y(table), True, advanced=False), rec)
+                await w.release_and_ready()
+                for slot in slots:
+                    seat = seat_of[slot]
+                    self._note(robot, f"serving the {seat} seat at {table}")
+                    cup_pos, _ = await self.props.get(L.cup_name(robot, cup_of[slot]))
+                    held = await w.move_cup(
+                        slot_side(slot),
+                        await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.SURFACE_Z + L.TRAY_T,
+                        await self._base_xy(w, L.coaster_center(table, seat)), L.coaster_z(seat), cup_step,
+                        probe=self._cup_probe(robot, cup_of[slot], seat, rec, debug))
+                    if not held:
+                        LOGGER.warning(f"waiter {robot}: no firm hold on the cup for the {seat} seat at {table}")
+                await self.clock.sleep(1.5)     # let the drinks settle before judging them
+                rec["delivered"] = await self._delivery_report(robot, truth, list(cup_of.values()))
+                rec["served_at"] = await self.clock.now()
+                finishing.append(asyncio.create_task(guests_finish(truth)))
+
+                self._note(robot, "taking the empty tray back to the pass")
+                await w.regrip_ready()
+                await w.pick_up_tray(min(drive, 120))
+                await self._carry(robot, pass_dock, rec, drive, spin)
+                await w.advance(-L.DOCK_ADVANCE)
+
+            stage = "clearing"
+            for n, (truth, order, rec) in enumerate(zip(truths, orders, recs)):
+                table, slots, seat_of, cup_of = plans[n]
+                deadline = await self.clock.now() + self.seconds_per_guest * 3 + 30
+                while True:     # the guests' lights turn amber when they have finished
+                    seen = (await self.overhead.tables()).get(table, {})
+                    if set(seen.get(DONE, [])) >= set(order["seats"]):
+                        break
+                    if await self.clock.now() > deadline:
+                        raise RuntimeError(f"table {table} never signalled it was finished")
+                    await self.clock.sleep(1.0)
+                self._note(robot, f"taking the tray to clear table {table}")
+                await take_tray(L.dock_pose(robot, L.table_y(table), True, advanced=False), rec)
+                await w.release_and_ready()
+                for slot in reversed(slots):
+                    seat = seat_of[slot]
+                    self._note(robot, f"clearing the {seat} seat at {table}")
+                    cup_pos, _ = await self.props.get(L.cup_name(robot, cup_of[slot]))
+                    tray_pos, tray_quat = await self.props.get(L.tray_name(robot))
+                    slot_xy = L.slot_world((tray_pos[0], tray_pos[1]), yaw_deg(tray_quat), slot)
+                    await w.move_cup(
+                        slot_side(slot),
+                        await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.coaster_z(seat),
+                        await self._base_xy(w, slot_xy), L.SURFACE_Z + L.TRAY_T, cup_step,
+                        probe=self._cup_probe(robot, cup_of[slot], seat, rec, debug))
+                for s in truth["seats"]:
+                    await self.props.set_seat(truth["table"], s, EMPTY)
+                self._note(robot, f"taking table {table}'s cups to the dish return")
+                await w.regrip_ready()
+                await w.pick_up_tray(min(drive, 120))
+                await self._carry(robot, return_dock, rec, drive, spin)
+                await w.advance(-L.DOCK_ADVANCE)
+                rec["final"] = await self._final_report(robot, list(cup_of.values()))
+                if n < len(recs) - 1:       # the kitchen takes the dirty cups off the tray
+                    for cup in cup_of.values():
+                        for name in [L.cup_name(robot, cup)] + [L.ball_name(robot, cup, k) for k in range(L.BALLS_PER_CUP)]:
+                            await self.props.set(name, *home[name])
+                    await self.clock.sleep(0.5)
+            self._note(robot, "done")
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 - a failed service is a result, not a crash
+            LOGGER.exception(f"waiter {robot} failed while {stage} table {recs[n]['table']}")
+            recs[n]["error"] = f"{type(e).__name__}: {e}"
+            for rec in recs:
+                if rec is not recs[n] and not rec["final"]:
+                    rec["error"] = rec["error"] or f"the waiter stopped while {stage} table {recs[n]['table']}"
+            self._note(robot, f"failed: {e}")
+            await w.stop()
+        finally:
+            for task in finishing:
+                if not task.done():
+                    task.cancel()
+        for rec in recs:
+            rec["waited_for_aisle_s"] = round(w.waited_s, 1)
+            rec["tray_balanced"] = list(w.balanced)
+        return recs
+
     async def _serve(self, robot: str, truth: dict, order: Optional[dict], rush: bool, block_s: float = 0.0,
                      debug: bool = False) -> dict:
         """One waiter's whole service. Returns what it did and measured."""
@@ -359,9 +494,10 @@ class SimJamTest(Generic, EasyResource):
         x, y = L.cone_park(robot)
         await self.props.set(L.cone_name(robot), [x, y, 0.003])
 
-    async def _delivery_report(self, robot: str, truth: dict, cups: int) -> dict:
-        """Right after serving: which seats have an upright, full cup on their coaster."""
-        reports = [await self.props.cup_report(robot, i) for i in range(cups)]
+    async def _delivery_report(self, robot: str, truth: dict, cups) -> dict:
+        """Right after serving: which seats have an upright, full cup on their coaster.
+        `cups` is how many cups were loaded (cups 0..n-1), or the cup numbers themselves."""
+        reports = [await self.props.cup_report(robot, i) for i in (range(cups) if isinstance(cups, int) else cups)]
         out = {}
         for seat in L.SEATS:
             cx, cy = L.coaster_center(truth["table"], seat)
@@ -374,10 +510,10 @@ class SimJamTest(Generic, EasyResource):
                 out[seat].update(tilt_deg=here[0]["tilt_deg"], boba=here[0]["boba"])
         return out
 
-    async def _final_report(self, robot: str, cups: int) -> dict:
+    async def _final_report(self, robot: str, cups) -> dict:
         tray_pos, tray_quat = await self.props.get(L.tray_name(robot))
         rx, ry = L.tray_at_return(robot)
-        reports = [await self.props.cup_report(robot, i) for i in range(cups)]
+        reports = [await self.props.cup_report(robot, i) for i in (range(cups) if isinstance(cups, int) else cups)]
         on_tray = [r for r in reports
                    if math.hypot(r["position"][0] - tray_pos[0], r["position"][1] - tray_pos[1]) < L.TRAY_R
                    and r["upright"]]
@@ -414,7 +550,9 @@ class SimJamTest(Generic, EasyResource):
         block_s = min(max(float(command.get("block_s", 0) or 0), 0.0), 30.0)
         debug = bool(command.get("debug", False))
         robots = [str(r) for r in (command.get("robots") or self.waiters.keys())]
-        all_tables = command.get("tables") == "all" or bool(command.get("all_tables", False))
+        # "tables": "all", or a list of table names: the full house (set every table, then clear every table)
+        table_list = command.get("tables") if isinstance(command.get("tables"), (list, tuple)) else None
+        all_tables = command.get("tables") == "all" or bool(command.get("all_tables", False)) or table_list is not None
         want_tables = {} if all_tables else dict(command.get("tables") or {})
         want_guests = command.get("guests") or {}
         await self.reset()      # every run starts from the same cafe, whatever happened before
@@ -426,7 +564,7 @@ class SimJamTest(Generic, EasyResource):
             if r not in self.waiters:
                 raise ValueError(f"no waiter {r!r}: this service is configured with {list(self.waiters)}")
             if all_tables:
-                tables = list(L.table_names(r))
+                tables = [t for t in L.table_names(r) if table_list is None or t in table_list]
             else:
                 tables = [str(want_tables.get(r) or rng.choice(L.table_names(r)))]
                 if tables[0] not in L.table_names(r):
@@ -442,9 +580,12 @@ class SimJamTest(Generic, EasyResource):
                     if s not in L.SEATS:
                         raise ValueError(f"seats are {list(L.SEATS)}, not {s!r}")
                 jobs[r].append({"table": table, "seats": seats})
-                self._note(r, f"{len(seats)} guest(s) sit down at table {table}")
-                for s in seats:
-                    await self.props.set_seat(table, s, WAITING)
+            while sum(len(j["seats"]) for j in jobs[r]) > L.CUPS_PER_ROBOT:     # the kitchen has this many cups a side
+                max(jobs[r], key=lambda j: len(j["seats"]))["seats"].pop()
+            for job in jobs[r]:
+                self._note(r, f"{len(job['seats'])} guest(s) sit down at table {job['table']}")
+                for s in job["seats"]:
+                    await self.props.set_seat(job["table"], s, WAITING)
         await self.clock.sleep(1.5)
 
         # the overhead camera takes the orders
@@ -485,10 +626,15 @@ class SimJamTest(Generic, EasyResource):
             return done
 
         start, wall_start = await self.clock.now(), time.monotonic()
-        recs = [rec for per_robot in await asyncio.gather(*(rounds(r) for r in robots)) for rec in per_robot]
+        if all_tables:
+            services = [self._full_service(r, jobs[r], [orders[j["table"]] for j in jobs[r]], rush, debug)
+                        for r in robots if jobs[r]]
+        else:
+            services = [rounds(r) for r in robots]
+        recs = [rec for per_robot in await asyncio.gather(*services) for rec in per_robot]
         elapsed = await self.clock.now() - start        # simulation seconds
         sim_speed = elapsed / max(time.monotonic() - wall_start, 1e-6)
-        time_limit = self.time_limit_s * max(len(j) for j in jobs.values())
+        time_limit = self.time_limit_s * max(len(j) for j in jobs.values()) * (2 if all_tables else 1)
 
         checks_all, lines, ok = {}, [], True
         for rec in recs:

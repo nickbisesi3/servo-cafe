@@ -53,7 +53,7 @@ CUP_FLOOR = 0.006
 CUP_GRIP_Z = 0.06          # where the fingers hold a cup, above its base
 BALL_R = 0.0105
 BALLS_PER_CUP = 5
-CUPS_PER_ROBOT = 3
+CUPS_PER_ROBOT = 8         # three ride on the tray at a time; the rest wait on the pass counter
 # cup slots on the tray, in the tray's frame (+Y away from the robot holding it):
 # left, right, then the middle one further out
 TRAY_SLOTS = ((-0.108, 0.05), (0.108, 0.05), (0.0, 0.10))
