@@ -168,6 +168,26 @@
       }
     },
     {
+      "name": "head-cam-a",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "head-a",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 30.0
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 640,
+        "height": 480,
+        "fov_deg": 70.0,
+        "near_m": 0.02
+      }
+    },
+    {
       "name": "tiago-b-base",
       "api": "rdk:component:base",
       "model": "viam-labs:mujoco-sim:base",
@@ -283,6 +303,26 @@
         "world": "sim-world",
         "mount": "right-arm-b",
         "asset": "tiago"
+      }
+    },
+    {
+      "name": "head-cam-b",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "head-b",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 30.0
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 640,
+        "height": 480,
+        "fov_deg": 70.0,
+        "near_m": 0.02
       }
     },
     {

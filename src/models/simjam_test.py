@@ -60,6 +60,7 @@ def part_names(robot: str) -> Dict[str, str]:
         "base": f"tiago-{robot}-base", "torso": f"torso-{robot}",
         "left_arm": f"left-arm-{robot}", "right_arm": f"right-arm-{robot}",
         "left_gripper": f"left-gripper-{robot}", "right_gripper": f"right-gripper-{robot}",
+        "head": f"head-{robot}", "head_cam": f"head-cam-{robot}",
     }
 
 
@@ -121,6 +122,8 @@ class SimJamTest(Generic, EasyResource):
                 {"left": dependencies[Gripper.get_resource_name(n["left_gripper"])],
                  "right": dependencies[Gripper.get_resource_name(n["right_gripper"])]},
                 LOGGER,
+                head=dependencies[Arm.get_resource_name(n["head"])],
+                head_cam=dependencies[Camera.get_resource_name(n["head_cam"])],
             )
         self.phase = {}
         self.dirty = True
@@ -173,7 +176,8 @@ class SimJamTest(Generic, EasyResource):
     async def _base_xy(self, w: Waiter, world_xy: Tuple[float, float]) -> Tuple[float, float]:
         return L.world_to_base(await w.true_pose(), *world_xy)
 
-    async def _serve(self, robot: str, truth: dict, order: Optional[dict], rush: bool) -> dict:
+    async def _serve(self, robot: str, truth: dict, order: Optional[dict], rush: bool, block_s: float = 0.0,
+                     debug: bool = False) -> dict:
         """One waiter's whole service. Returns what it did and measured."""
         w = self.waiters[robot]
         rec: dict = {"robot": robot, "table": truth["table"], "guests": sorted(truth["seats"]),
@@ -196,8 +200,31 @@ class SimJamTest(Generic, EasyResource):
 
             self._note(robot, "picking up the tray")
             await w.prepare()
+            await w.look_ahead()
             await w.ready_arms()
             await w.pick_up_tray(min(drive, 120))
+            seen_blocked = asyncio.Event()
+
+            def blocked(seen: float) -> None:
+                self._note(robot, f"aisle blocked {seen:.1f} m ahead: waiting")
+                seen_blocked.set()
+            w.on_blocked = blocked
+            clearing = None
+            if block_s:
+                blocked_at = self._block_spot(robot, table)
+                if blocked_at is not None:
+                    rec["aisle_blocked_at_y"] = round(blocked_at, 2)
+                    await self.props.set(L.cone_name(robot), [L.leg_x(robot), blocked_at, 0.003])
+
+                    async def clear_later():
+                        # someone moves the cone `block_s` seconds after the waiter stops for it
+                        try:
+                            await asyncio.wait_for(seen_blocked.wait(), 60)
+                            await asyncio.sleep(block_s)
+                        finally:
+                            await self._park_cone(robot)
+                    clearing = asyncio.create_task(clear_later())
+                    rec["_clearing"] = clearing
 
             self._note(robot, f"carrying the tray to table {table}")
             await self._carry(robot, L.dock_pose(robot, L.table_y(table), True, advanced=False), rec, drive, spin)
@@ -210,7 +237,8 @@ class SimJamTest(Generic, EasyResource):
                 held = await w.move_cup(
                     slot_side(slot),
                     await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.SURFACE_Z + L.TRAY_T,
-                    await self._base_xy(w, L.coaster_center(table, seat)), L.SURFACE_Z, cup_step)
+                    await self._base_xy(w, L.coaster_center(table, seat)), L.coaster_z(seat), cup_step,
+                    probe=self._cup_probe(robot, cup_of[slot], seat) if debug else None)
                 if not held:
                     LOGGER.warning(f"waiter {robot}: no firm hold on the cup for the {seat} seat")
             await asyncio.sleep(1.5)     # let the drinks settle before judging them
@@ -243,7 +271,7 @@ class SimJamTest(Generic, EasyResource):
                 slot_xy = L.slot_world((tray_pos[0], tray_pos[1]), yaw_deg(tray_quat), slot)
                 await w.move_cup(
                     slot_side(slot),
-                    await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.SURFACE_Z,
+                    await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.coaster_z(seat),
                     await self._base_xy(w, slot_xy), L.SURFACE_Z + L.TRAY_T, cup_step)
             for s in truth["seats"]:
                 await self.props.set_seat(truth["table"], s, EMPTY)
@@ -261,8 +289,34 @@ class SimJamTest(Generic, EasyResource):
             rec["error"] = f"{type(e).__name__}: {e}"
             self._note(robot, f"failed: {e}")
             await w.stop()
+        rec["waited_for_aisle_s"] = round(w.waited_s, 1)
         rec["final"] = await self._final_report(robot, rec.get("cups", 0))
         return rec
+
+    def _cup_probe(self, robot: str, cup: int, seat: str):
+        """Logs where a cup is and how it leans after each stage of a move (run with "debug": true)."""
+        w = self.waiters[robot]
+
+        async def probe(stage: str) -> None:
+            pos, quat = await self.props.get(L.cup_name(robot, cup))
+            tray, _ = await self.props.get(L.tray_name(robot))
+            cx, cy = await self._base_xy(w, (pos[0], pos[1]))
+            tx, ty = await self._base_xy(w, (tray[0], tray[1]))
+            LOGGER.info(f"waiter {robot} {seat} cup, {stage}: z {pos[2] * 1000:.0f} mm, tilt {tilt_deg(quat):.1f} deg, "
+                        f"cup at ({cx:.3f}, {cy:.3f}), tray at ({tx:.3f}, {ty:.3f}) in the base frame")
+        return probe
+
+    def _block_spot(self, robot: str, table: str) -> Optional[float]:
+        """Where on the leg to stand the cone so the waiter meets it on the way to `table`:
+        far enough from the pass to be seen past the tray, and short of the table."""
+        start, goal = L.PICKUP_Y, L.table_y(table)
+        if abs(goal - start) < 3.6:
+            return None
+        return start + math.copysign(3.0, goal - start)
+
+    async def _park_cone(self, robot: str) -> None:
+        x, y = L.cone_park(robot)
+        await self.props.set(L.cone_name(robot), [x, y, 0.003])
 
     async def _delivery_report(self, robot: str, truth: dict, cups: int) -> dict:
         """Right after serving: which seats have an upright, full cup on their coaster."""
@@ -272,7 +326,7 @@ class SimJamTest(Generic, EasyResource):
             cx, cy = L.coaster_center(truth["table"], seat)
             here = [r for r in reports
                     if math.hypot(r["position"][0] - cx, r["position"][1] - cy) < L.COASTER_R
-                    and abs(r["position"][2] - L.SURFACE_Z) < 0.02]
+                    and abs(r["position"][2] - L.coaster_z(seat)) < 0.02]
             out[seat] = {"cups": len(here),
                          "ok": len(here) == 1 and here[0]["upright"] and here[0]["boba"] == L.BALLS_PER_CUP}
             if here:
@@ -316,11 +370,12 @@ class SimJamTest(Generic, EasyResource):
         seed = int(command.get("seed", random.randrange(1_000_000)))
         rng = random.Random(seed)
         rush = bool(command.get("rush", False))
+        block_s = float(command.get("block_s", 0) or 0)
+        debug = bool(command.get("debug", False))
         robots = [str(r) for r in (command.get("robots") or self.waiters.keys())]
         want_tables = dict(command.get("tables") or {})
         want_guests = dict(command.get("guests") or {})
-        if self.dirty:
-            await self.reset()
+        await self.reset()      # every run starts from the same cafe, whatever happened before
         self.dirty = True
 
         # guests arrive
@@ -353,7 +408,7 @@ class SimJamTest(Generic, EasyResource):
             orders[r] = {"table": mine[0][0], "seats": mine[0][1]} if mine else None
 
         start = time.monotonic()
-        recs = await asyncio.gather(*(self._serve(r, truths[r], orders[r], rush) for r in robots))
+        recs = await asyncio.gather(*(self._serve(r, truths[r], orders[r], rush, block_s, debug) for r in robots))
         elapsed = time.monotonic() - start
 
         checks_all, lines, ok = {}, [], True
@@ -376,8 +431,9 @@ class SimJamTest(Generic, EasyResource):
             "guests_total": sum(len(rec["guests"]) for rec in recs),
             "boba_spilled": sum(rec.get("final", {}).get("boba_spilled", 0) for rec in recs),
             "max_tray_tilt_deg": round(max(rec["max_tray_tilt_deg"] for rec in recs), 1),
+            "waited_for_aisle_s": round(sum(rec.get("waited_for_aisle_s", 0) for rec in recs), 1),
             "checks": checks_all,
-            "waiters": {rec["robot"]: {k: v for k, v in rec.items() if k not in ("robot", "served_at")} for rec in recs},
+            "waiters": {rec["robot"]: {k: v for k, v in rec.items() if k not in ("robot", "served_at", "_clearing")} for rec in recs},
         }
         return {"passed": passed, "summary": ("PASS: " if passed else "FAIL: ") + "; ".join(lines), "metrics": metrics}
 
@@ -431,6 +487,22 @@ class SimJamTest(Generic, EasyResource):
             await self.props.set_seat(str(command["table"]), str(command["seat"]), state)
             self.dirty = True
             return {"table": command["table"], "seat": command["seat"], "state": state}
+        if cmd == "block":
+            # stand a wet-floor cone on a waiter's track: {"command": "block", "robot": "a", "y": -1.0}
+            robot = str(command.get("robot", "a"))
+            y = float(command.get("y", 0.0))
+            await self.props.set(L.cone_name(robot), [L.leg_x(robot), y, 0.003])
+            return {"blocked": robot, "y": y}
+        if cmd == "unblock":
+            for robot in self.waiters:
+                await self._park_cone(robot)
+            return {"unblocked": True}
+        if cmd == "see":
+            # what a waiter's head camera makes of the track ahead: {"command": "see", "robot": "a", "want_m": 6}
+            w = self.waiters[str(command.get("robot", "a"))]
+            await w.prepare()
+            want = float(command.get("want_m", 6.0))
+            return {"clear_m": round(await w.clear_ahead(want), 2), "want_m": want}
         if cmd == "layout":
             return L.layout_summary()
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look, seat or layout.")
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look, see, seat, block, unblock or layout.")

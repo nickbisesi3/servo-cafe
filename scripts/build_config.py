@@ -27,6 +27,7 @@ MODULE = "hackathons:servo-cafe"
 ASSETS_PACKAGE = "servo-cafe-assets"
 HACKATHONS_ORG = "6d6c7293-bc67-43e4-9c8b-31c76aac27d3"
 WORLD = "sim-world"
+HEAD_CAM_FORWARD = L.HEAD_CAM_FORWARD
 KEEP_SIM_RUNNING = "7cd2adb4-38a7-431b-a511-70176b5d9ede"
 
 
@@ -62,6 +63,11 @@ def robot(r: str) -> list:
         limb(f"head-{r}", "tiago_head", torso),
         gripper(f"left-gripper-{r}", f"left-arm-{r}"),
         gripper(f"right-gripper-{r}", f"right-arm-{r}"),
+        # the waiter's own camera: rides its head, looking along the head's forward axis
+        {"name": f"head-cam-{r}", "api": "rdk:component:camera", "model": "viam-labs:mujoco-sim:camera",
+         "frame": {"parent": f"head-{r}", "translation": {"x": 0, "y": 0, "z": mm(HEAD_CAM_FORWARD)}},
+         "attributes": {"world": WORLD, "width": L.HEAD_CAM.width, "height": L.HEAD_CAM.height,
+                        "fov_deg": L.HEAD_CAM.fov_deg, "near_m": 0.02}},
     ]
 
 

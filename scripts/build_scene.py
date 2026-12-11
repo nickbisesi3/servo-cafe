@@ -62,6 +62,7 @@ def header():
     w('    <material name="pot" rgba="0.55 0.5 0.45 1" specular="0.2"/>')
     w('    <material name="glass" rgba="0.13 0.14 0.17 1" reflectance="0.25" specular="1" shininess="1"/>')
     w('    <material name="glass_top" rgba="0.17 0.18 0.22 1" reflectance="0.15" specular="1" shininess="1"/>')
+    w('    <material name="gold" rgba="0.55 0.38 0.1 1" emission="0.9" specular="1" shininess="1"/>')
     w('    <material name="steel" rgba="0.5 0.52 0.56 1" specular="0.8" shininess="0.8"/>')
     w(f'    <material name="green" rgba="{GREEN} 1" emission="0.8"/>')
     w(f'    <material name="green_dim" rgba="0.07 0.3 0.03 1" emission="0.5"/>')
@@ -285,6 +286,13 @@ def table(t):
     cyl("", (cx, cy, 0.026), 0.262, 0.003, "green_dim", VIS)
     for seat in L.SEATS:
         kx, ky = L.coaster_center(t, seat)
+        if seat == "far":
+            # a raised drink stand: steel stem, glass top, green rim
+            h = L.FAR_STAND_H
+            cyl("", (kx, ky, z + h / 2), L.FAR_STAND_R, h / 2, "steel")
+            cyl("", (kx, ky, z + h + 0.0008), L.FAR_STAND_R, 0.0008, "green", VIS)
+            cyl("", (kx, ky, z + h + 0.0012), L.FAR_STAND_R - 0.008, 0.0008, "glass_top", VIS)
+            continue
         cyl("", (kx, ky, z + 0.001), L.COASTER_R, 0.001, "green_dim", VIS)
         cyl("", (kx, ky, z + 0.0015), L.COASTER_R - 0.012, 0.001, "glass_top", VIS)
     tx, ty = L.tray_on_table(t)
@@ -382,6 +390,126 @@ def cup(r, i):
         close_body()
 
 
+def sign():
+    """The marquee over the front door, facing the street: SERVO CAFE in futuristic art deco.
+
+    A stepped black-glass ziggurat with brass edges, a brass sunburst behind a spire, tall
+    geometric letters in Viam green, speed lines either side and a lit pylon at each end.
+    Everything is boxes; nothing here collides.
+    """
+    _, y_out = room()
+    back, trim, face = -y_out - 0.10, -y_out - 0.138, -y_out - 0.155     # y of the three layers
+    z0 = 2.86                                                            # sits on the door header
+
+    def bar(x0, z_lo, x1, z_hi, material, y=trim, depth=0.008):
+        box("", ((x0 + x1) / 2, y, (z_lo + z_hi) / 2), (abs(x1 - x0) / 2, depth, abs(z_hi - z_lo) / 2), material, VIS)
+
+    def stroke(xa, za, xb, zb, thick, material, y=face, depth=0.02):
+        """A slanted bar from (xa, za) to (xb, zb) in the sign's plane."""
+        length = math.hypot(xb - xa, zb - za)
+        angle = -math.degrees(math.atan2(zb - za, xb - xa))
+        box("", ((xa + xb) / 2, y, (za + zb) / 2), (length / 2, depth, thick / 2), material, VIS, euler=(0, angle, 0))
+
+    # the ziggurat: three stepped tiers and a spire, each edged in brass
+    tiers = ((2.75, z0, z0 + 0.98), (1.75, z0 + 0.98, z0 + 1.24), (0.95, z0 + 1.24, z0 + 1.46), (0.38, z0 + 1.46, z0 + 1.64))
+    for half_w, lo, hi in tiers:
+        box("", (0, back, (lo + hi) / 2), (half_w, 0.03, (hi - lo) / 2), "glass", VIS)
+        bar(-half_w, hi - 0.022, half_w, hi, "gold")
+        for sx in (-1, 1):
+            bar(sx * half_w, lo, sx * (half_w - 0.022), hi, "gold")
+    bar(-2.75, z0, 2.75, z0 + 0.022, "gold")
+    box("", (0, back, z0 + 1.64 + 0.34), (0.05, 0.03, 0.34), "steel", VIS)             # the spire
+    for k in range(3):
+        bar(-0.16 + 0.05 * k, z0 + 1.70 + 0.16 * k, 0.16 - 0.05 * k, z0 + 1.725 + 0.16 * k, "green")
+
+    # the sunburst: brass rays fanning out from behind the spire
+    cx, cz = 0.0, z0 + 1.0
+    for k in range(-6, 7):
+        if k == 0:
+            continue
+        ang = math.radians(90 - 12.5 * k)
+        r0, r1 = 0.30, (1.42 if k % 2 == 0 else 1.12)
+        r1 = min(r1, 1.42 - 0.035 * abs(k) ** 1.5)
+        stroke(cx + r0 * math.cos(ang), cz + r0 * math.sin(ang), cx + r1 * math.cos(ang), cz + r1 * math.sin(ang),
+               0.028, "gold", y=trim - 0.004, depth=0.006)
+    for r in (0.30, 0.22):                                                               # the rising sun
+        n = 9
+        for i in range(n):
+            a0, a1 = math.pi * i / n, math.pi * (i + 1) / n
+            stroke(cx + r * math.cos(a0), cz + r * math.sin(a0), cx + r * math.cos(a1), cz + r * math.sin(a1),
+                   0.03, "green" if r > 0.25 else "gold", y=trim - 0.004, depth=0.006)
+
+    # the lettering: tall, geometric, high-waisted
+    lw, lh, t, gap, space = 0.36, 0.56, 0.075, 0.115, 0.30
+    zb = z0 + 0.24
+
+    def letter(ch, x):
+        def h(zf, x0=0.0, x1=1.0):          # a horizontal bar centred at height zf (0 bottom .. 1 top)
+            zc = zb + t / 2 + zf * (lh - t)
+            bar(x + x0 * lw, zc - t / 2, x + x1 * lw, zc + t / 2, "green", face, 0.02)
+
+        def v(xf, z_lo=0.0, z_hi=1.0):      # a vertical bar centred at xf (0 left .. 1 right)
+            xc = x + t / 2 + xf * (lw - t)
+            bar(xc - t / 2, zb + z_lo * lh, xc + t / 2, zb + z_hi * lh, "green", face, 0.02)
+
+        def d(xa, za, xb, zb_):             # a slanted bar between two points of the letter box
+            stroke(x + xa * lw, zb + za * lh, x + xb * lw, zb + zb_ * lh, t, "green")
+
+        waist = 0.56
+        if ch == "S":
+            h(1); h(waist); h(0); v(0, waist, 1); v(1, 0, waist + t / lh)
+        elif ch == "E":
+            v(0); h(1); h(0); h(waist, 0, 0.74)
+        elif ch == "F":
+            v(0); h(1); h(waist, 0, 0.74)
+        elif ch == "R":
+            v(0); h(1); h(waist); v(1, waist, 1); d(0.42, waist, 0.9, 0.0)
+        elif ch == "O":
+            v(0); v(1); h(1); h(0)
+        elif ch == "C":
+            v(0); h(1); h(0)
+        elif ch == "V":
+            d(0.1, 1.0, 0.5, 0.04); d(0.9, 1.0, 0.5, 0.04)
+        elif ch == "A":
+            d(0.1, 0.0, 0.5, 0.96); d(0.9, 0.0, 0.5, 0.96); h(0.22, 0.24, 0.76)
+
+    text = "SERVO CAFE"
+    width = sum(space if c == " " else lw for c in text) + gap * (len(text) - 1)
+    x = -width / 2
+    for c in text:
+        if c != " ":
+            letter(c, x)
+        x += (space if c == " " else lw) + gap
+    # brass rules above and below the name, speed lines either side
+    bar(-width / 2 - 0.08, zb - 0.09, width / 2 + 0.08, zb - 0.065, "gold")
+    bar(-width / 2 - 0.08, zb + lh + 0.065, width / 2 + 0.08, zb + lh + 0.09, "gold")
+    for sx in (-1, 1):
+        for k in range(3):
+            z = zb + 0.10 + 0.18 * k
+            bar(sx * (width / 2 + 0.14), z, sx * (width / 2 + 0.14 + 0.30 - 0.08 * k), z + 0.03, "green")
+
+    # a pylon at each end: stepped black glass with a strip of light, and a bracket down to the wall
+    for sx in (-1, 1):
+        px = sx * 2.93
+        for i, (hw, lo, hi) in enumerate(((0.13, 2.6, z0 + 1.10), (0.09, z0 + 1.10, z0 + 1.34), (0.05, z0 + 1.34, z0 + 1.52))):
+            box("", (px, back, (lo + hi) / 2), (hw, 0.05, (hi - lo) / 2), "glass", VIS)
+            bar(px - hw, hi - 0.02, px + hw, hi, "gold", y=back - 0.052)
+        bar(px - 0.022, 2.7, px + 0.022, z0 + 1.04, "green", y=back - 0.052)
+        box("", (sx * 1.5, -y_out - 0.04, z0 - 0.06), (0.03, 0.05, 0.07), "steel", VIS)
+
+
+def cone(r):
+    """A wet-floor cone that can be stood on a waiter's track to block the aisle."""
+    x, y = L.cone_park(r)
+    w(f'    <body name="{L.cone_name(r)}" pos="{x:.4f} {y:.4f} 0.002">')
+    w('      <freejoint/>')
+    w('      <geom type="box" size="0.17 0.17 0.012" pos="0 0 0.012" material="amber" mass="1.2"/>')
+    for k in range(5):
+        rad = 0.13 - 0.022 * k
+        w(f'      <geom type="cylinder" size="{rad:.3f} 0.06" pos="0 0 {0.084 + 0.12 * k:.3f}" material="{"amber" if k % 2 == 0 else "white"}" mass="0.08"/>')
+    close_body()
+
+
 def main() -> None:
     header()
     track()
@@ -393,7 +521,9 @@ def main() -> None:
             stool(t, seat)
     for t, seat in L.ALL_SEATS:
         puck(t, seat)
+    sign()
     for r in L.ROBOTS:
+        cone(r)
         tray(r)
         for i in range(L.CUPS_PER_ROBOT):
             cup(r, i)

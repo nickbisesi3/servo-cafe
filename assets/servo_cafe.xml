@@ -15,6 +15,7 @@
     <material name="pot" rgba="0.55 0.5 0.45 1" specular="0.2"/>
     <material name="glass" rgba="0.13 0.14 0.17 1" reflectance="0.25" specular="1" shininess="1"/>
     <material name="glass_top" rgba="0.17 0.18 0.22 1" reflectance="0.15" specular="1" shininess="1"/>
+    <material name="gold" rgba="0.55 0.38 0.1 1" emission="0.9" specular="1" shininess="1"/>
     <material name="steel" rgba="0.5 0.52 0.56 1" specular="0.8" shininess="0.8"/>
     <material name="green" rgba="0.13 0.6 0.05 1" emission="0.8"/>
     <material name="green_dim" rgba="0.07 0.3 0.03 1" emission="0.5"/>
@@ -337,8 +338,9 @@
     <geom type="cylinder" pos="-2.4400 3.9000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 4.2700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 4.2700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 3.9000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 3.9000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 3.9000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="-2.4700 3.9000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 3.9000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 3.5300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 3.5300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2350 3.9000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -378,8 +380,9 @@
     <geom type="cylinder" pos="-2.4400 1.3000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 1.6700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 1.6700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 1.3000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 1.3000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 1.3000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="-2.4700 1.3000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 1.3000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 0.9300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 0.9300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2350 1.3000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -419,8 +422,9 @@
     <geom type="cylinder" pos="-2.4400 -1.3000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -0.9300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -0.9300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 -1.3000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 -1.3000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 -1.3000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="-2.4700 -1.3000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 -1.3000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -1.6700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -1.6700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2350 -1.3000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -460,8 +464,9 @@
     <geom type="cylinder" pos="-2.4400 -3.9000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -3.5300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -3.5300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 -3.9000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="-2.4600 -3.9000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 -3.9000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="-2.4700 -3.9000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-2.4700 -3.9000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -4.2700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2800 -4.2700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="-2.2350 -3.9000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -501,8 +506,9 @@
     <geom type="cylinder" pos="2.4400 3.9000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 4.2700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 4.2700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 3.9000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 3.9000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 3.9000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="2.4700 3.9000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 3.9000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 3.5300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 3.5300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2350 3.9000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -542,8 +548,9 @@
     <geom type="cylinder" pos="2.4400 1.3000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 1.6700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 1.6700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 1.3000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 1.3000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 1.3000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="2.4700 1.3000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 1.3000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 0.9300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 0.9300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2350 1.3000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -583,8 +590,9 @@
     <geom type="cylinder" pos="2.4400 -1.3000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -0.9300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -0.9300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 -1.3000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 -1.3000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 -1.3000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="2.4700 -1.3000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 -1.3000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -1.6700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -1.6700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2350 -1.3000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -624,8 +632,9 @@
     <geom type="cylinder" pos="2.4400 -3.9000 0.0260" size="0.2620 0.0030" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -3.5300 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -3.5300 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 -3.9000 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
-    <geom type="cylinder" pos="2.4600 -3.9000 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 -3.9000 0.8100" size="0.0500 0.0300" material="steel" />
+    <geom type="cylinder" pos="2.4700 -3.9000 0.8408" size="0.0500 0.0008" material="green" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="2.4700 -3.9000 0.8412" size="0.0420 0.0008" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -4.2700 0.7810" size="0.0600 0.0010" material="green_dim" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2800 -4.2700 0.7815" size="0.0480 0.0010" material="glass_top" contype="0" conaffinity="0"/>
     <geom type="cylinder" pos="2.2350 -3.9000 0.7810" size="0.1820 0.0008" material="steel" contype="0" conaffinity="0"/>
@@ -774,6 +783,123 @@
       <geom type="cylinder" size="0.13 0.006" pos="0 0 0.006" material="green" mass="0.1"/>
       <geom type="cylinder" size="0.13 0.006" pos="0 0 -0.006" material="amber" mass="0.1"/>
     </body>
+    <geom type="box" pos="0.0000 -6.0400 3.3500" size="2.7500 0.0300 0.4900" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 3.8290" size="2.7500 0.0080 0.0110" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.7390 -6.0780 3.3500" size="0.0110 0.0080 0.4900" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.7390 -6.0780 3.3500" size="0.0110 0.0080 0.4900" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0400 3.9700" size="1.7500 0.0300 0.1300" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 4.0890" size="1.7500 0.0080 0.0110" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.7390 -6.0780 3.9700" size="0.0110 0.0080 0.1300" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.7390 -6.0780 3.9700" size="0.0110 0.0080 0.1300" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0400 4.2100" size="0.9500 0.0300 0.1100" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 4.3090" size="0.9500 0.0080 0.0110" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.9390 -6.0780 4.2100" size="0.0110 0.0080 0.1100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.9390 -6.0780 4.2100" size="0.0110 0.0080 0.1100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0400 4.4100" size="0.3800 0.0300 0.0900" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 4.4890" size="0.3800 0.0080 0.0110" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.3690 -6.0780 4.4100" size="0.0110 0.0080 0.0900" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.3690 -6.0780 4.4100" size="0.0110 0.0080 0.0900" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 2.8710" size="2.7500 0.0080 0.0110" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0400 4.8400" size="0.0500 0.0300 0.3400" material="steel" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 4.5725" size="0.1600 0.0080 0.0125" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 4.7325" size="0.1100 0.0080 0.0125" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 4.8925" size="0.0600 0.0080 0.0125" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.5823 -6.0820 4.0160" size="0.3028 0.0060 0.0140" material="gold" euler="0.000 -165.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.5893 -6.0820 4.1668" size="0.3643 0.0060 0.0140" material="gold" euler="0.000 -152.500 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.5516 -6.0820 4.3228" size="0.4200 0.0060 0.0140" material="gold" euler="0.000 -140.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.4322 -6.0820 4.4233" size="0.4100 0.0060 0.0140" material="gold" euler="0.000 -127.500 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.3425 -6.0820 4.5946" size="0.5105 0.0060 0.0140" material="gold" euler="0.000 -115.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.1537 -6.0820 4.5532" size="0.4100 0.0060 0.0140" material="gold" euler="0.000 -102.500 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.1537 -6.0820 4.5532" size="0.4100 0.0060 0.0140" material="gold" euler="0.000 -77.500 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.3425 -6.0820 4.5946" size="0.5105 0.0060 0.0140" material="gold" euler="0.000 -65.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.4322 -6.0820 4.4233" size="0.4100 0.0060 0.0140" material="gold" euler="0.000 -52.500 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.5516 -6.0820 4.3228" size="0.4200 0.0060 0.0140" material="gold" euler="0.000 -40.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.5893 -6.0820 4.1668" size="0.3643 0.0060 0.0140" material="gold" euler="0.000 -27.500 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.5823 -6.0820 4.0160" size="0.3028 0.0060 0.0140" material="gold" euler="0.000 -15.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.2910 -6.0820 3.9113" size="0.0521 0.0060 0.0150" material="green" euler="0.000 -100.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.2559 -6.0820 4.0077" size="0.0521 0.0060 0.0150" material="green" euler="0.000 -120.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.1899 -6.0820 4.0863" size="0.0521 0.0060 0.0150" material="green" euler="0.000 -140.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.1010 -6.0820 4.1376" size="0.0521 0.0060 0.0150" material="green" euler="0.000 -160.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0820 4.1554" size="0.0521 0.0060 0.0150" material="green" euler="0.000 -180.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.1010 -6.0820 4.1376" size="0.0521 0.0060 0.0150" material="green" euler="0.000 160.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.1899 -6.0820 4.0863" size="0.0521 0.0060 0.0150" material="green" euler="0.000 140.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.2559 -6.0820 4.0077" size="0.0521 0.0060 0.0150" material="green" euler="0.000 120.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.2910 -6.0820 3.9113" size="0.0521 0.0060 0.0150" material="green" euler="0.000 100.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.2134 -6.0820 3.8976" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 -100.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.1876 -6.0820 3.9683" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 -120.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.1393 -6.0820 4.0260" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 -140.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0741 -6.0820 4.0636" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 -160.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0820 4.0767" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 -180.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.0741 -6.0820 4.0636" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 160.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.1393 -6.0820 4.0260" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 140.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.1876 -6.0820 3.9683" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 120.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.2134 -6.0820 3.8976" size="0.0382 0.0060 0.0150" material="gold" euler="0.000 100.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.1075 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.1075 -6.0950 3.4091" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.1075 -6.0950 3.1375" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.2500 -6.0950 3.5368" size="0.0375 0.0200 0.1232" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.9650 -6.0950 3.2943" size="0.0375 0.0200 0.1943" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.7750 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.6325 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.6325 -6.0950 3.1375" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.6793 -6.0950 3.4091" size="0.1332 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.3000 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.1575 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.1575 -6.0950 3.4091" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.0150 -6.0950 3.5368" size="0.0375 0.0200 0.1232" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.0999 -6.0950 3.2568" size="0.1790 0.0200 0.0375" material="green" euler="0.000 61.144 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.7545 -6.0950 3.3912" size="0.2783 0.0200 0.0375" material="green" euler="0.000 75.005 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.6105 -6.0950 3.3912" size="0.2783 0.0200 0.0375" material="green" euler="0.000 104.995 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.3500 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.0650 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.2075 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-0.2075 -6.0950 3.1375" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.5400 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.6825 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.6825 -6.0950 3.1375" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.0855 -6.0950 3.3688" size="0.2783 0.0200 0.0375" material="green" euler="0.000 -75.005 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.2295 -6.0950 3.3688" size="0.2783 0.0200 0.0375" material="green" euler="0.000 -104.995 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.1575 -6.0950 3.2442" size="0.0936 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.4900 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.6325 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.5857 -6.0950 3.4091" size="0.1332 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.9650 -6.0950 3.3800" size="0.0375 0.0200 0.2800" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.1075 -6.0950 3.6225" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.1075 -6.0950 3.1375" size="0.1800 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.0607 -6.0950 3.4091" size="0.1332 0.0200 0.0375" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 3.0225" size="2.3675 0.0080 0.0125" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 -6.0780 3.7375" size="2.3675 0.0080 0.0125" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.5775 -6.0780 3.2150" size="0.1500 0.0080 0.0150" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.5375 -6.0780 3.3950" size="0.1100 0.0080 0.0150" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.4975 -6.0780 3.5750" size="0.0700 0.0080 0.0150" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.5775 -6.0780 3.2150" size="0.1500 0.0080 0.0150" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.5375 -6.0780 3.3950" size="0.1100 0.0080 0.0150" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.4975 -6.0780 3.5750" size="0.0700 0.0080 0.0150" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0400 3.2800" size="0.1300 0.0500 0.6800" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0920 3.9500" size="0.1300 0.0080 0.0100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0400 4.0800" size="0.0900 0.0500 0.1200" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0920 4.1900" size="0.0900 0.0080 0.0100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0400 4.2900" size="0.0500 0.0500 0.0900" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0920 4.3700" size="0.0500 0.0080 0.0100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.9300 -6.0920 3.3000" size="0.0220 0.0080 0.6000" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.5000 -5.9800 2.8000" size="0.0300 0.0500 0.0700" material="steel" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0400 3.2800" size="0.1300 0.0500 0.6800" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0920 3.9500" size="0.1300 0.0080 0.0100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0400 4.0800" size="0.0900 0.0500 0.1200" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0920 4.1900" size="0.0900 0.0080 0.0100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0400 4.2900" size="0.0500 0.0500 0.0900" material="glass" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0920 4.3700" size="0.0500 0.0080 0.0100" material="gold" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.9300 -6.0920 3.3000" size="0.0220 0.0080 0.6000" material="green" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.5000 -5.9800 2.8000" size="0.0300 0.0500 0.0700" material="steel" contype="0" conaffinity="0"/>
+    <body name="cone_a" pos="-2.3000 5.1900 0.002">
+      <freejoint/>
+      <geom type="box" size="0.17 0.17 0.012" pos="0 0 0.012" material="amber" mass="1.2"/>
+      <geom type="cylinder" size="0.130 0.06" pos="0 0 0.084" material="amber" mass="0.08"/>
+      <geom type="cylinder" size="0.108 0.06" pos="0 0 0.204" material="white" mass="0.08"/>
+      <geom type="cylinder" size="0.086 0.06" pos="0 0 0.324" material="amber" mass="0.08"/>
+      <geom type="cylinder" size="0.064 0.06" pos="0 0 0.444" material="white" mass="0.08"/>
+      <geom type="cylinder" size="0.042 0.06" pos="0 0 0.564" material="amber" mass="0.08"/>
+    </body>
     <body name="tray_a" pos="-0.7650 1.6000 0.7805" euler="0 0 -90.0">
       <freejoint/>
       <geom type="cylinder" size="0.17 0.006" pos="0 0 0.006" material="tray" mass="0.22" friction="1.5 0.01 0.0002"/>
@@ -901,6 +1027,15 @@
     <body name="boba_a3_5" pos="-0.7190 2.3800 0.8200">
       <freejoint/>
       <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
+    </body>
+    <body name="cone_b" pos="2.3000 5.1900 0.002">
+      <freejoint/>
+      <geom type="box" size="0.17 0.17 0.012" pos="0 0 0.012" material="amber" mass="1.2"/>
+      <geom type="cylinder" size="0.130 0.06" pos="0 0 0.084" material="amber" mass="0.08"/>
+      <geom type="cylinder" size="0.108 0.06" pos="0 0 0.204" material="white" mass="0.08"/>
+      <geom type="cylinder" size="0.086 0.06" pos="0 0 0.324" material="amber" mass="0.08"/>
+      <geom type="cylinder" size="0.064 0.06" pos="0 0 0.444" material="white" mass="0.08"/>
+      <geom type="cylinder" size="0.042 0.06" pos="0 0 0.564" material="amber" mass="0.08"/>
     </body>
     <body name="tray_b" pos="0.7650 1.6000 0.7805" euler="0 0 90.0">
       <freejoint/>
