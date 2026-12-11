@@ -1165,5 +1165,207 @@
       <freejoint/>
       <geom type="sphere" size="0.0105" material="boba" mass="0.003" friction="0.8 0.01 0.0002"/>
     </body>
+    <geom type="plane" pos="-5.5200 3.2550 0.1200" size="1.0000 9.2450 1" material="sidewalk" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="2.9900 -6.8900 0.1200" size="9.5100 0.9000 1" material="sidewalk" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-6.5200 2.3550 0.0600" size="10.1450 0.0600 1" material="curb" euler="0 -90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="2.9900 -7.7900 0.0600" size="9.5100 0.0600 1" material="curb" euler="90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-6.4400 2.3550 0.1210" size="0.0800 10.1450 1" material="curb" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="3.0700 -7.7100 0.1210" size="9.4300 0.0800 1" material="curb" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.0200 -8.3333 0.0040" size="4.5000 4.1667 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.0200 0.0000 0.0040" size="4.5000 4.1667 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.0200 8.3333 0.0040" size="4.5000 4.1667 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-4.1425 -8.4000 0.0050" size="2.3775 2.4100 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="0.6125 -8.4000 0.0050" size="2.3775 2.4100 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="5.3675 -8.4000 0.0050" size="2.3775 2.4100 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="10.1225 -8.4000 0.0050" size="2.3775 2.4100 1" material="asphalt" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-10.1100 -3.6162 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-10.1100 0.3312 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-10.1100 4.2787 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-10.1100 8.2263 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.9300 -3.6162 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.9300 0.3312 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.9300 4.2787 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-9.9300 8.2263 0.0070" size="0.0500 1.9737 1" material="paint_yellow" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-10.0200 -6.7900 0.0070" size="3.2000 0.9000 1" material="zebra" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-5.6700 4.4000 0.1220" size="0.5500 0.5500 1" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-5.6700 4.4000 1.1200" size="0.0900 1.0000" material="bark" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-5.6700 4.4000 2.7200" size="0.9500" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-5.1700 4.7000 2.5200" size="0.7000" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-5.8200 4.1000 3.2700" size="0.6500" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-5.6700 8.6000 0.1220" size="0.5500 0.5500 1" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-5.6700 8.6000 1.1200" size="0.0900 1.0000" material="bark" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-5.6700 8.6000 2.7200" size="0.9500" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-5.1700 8.9000 2.5200" size="0.7000" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-5.8200 8.3000 3.2700" size="0.6500" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.4000 -7.1900 0.1220" size="0.5500 0.5500 1" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="7.4000 -7.1900 1.1200" size="0.0900 1.0000" material="bark" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="7.4000 -7.1900 2.7200" size="0.9500" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="7.9000 -6.8900 2.5200" size="0.7000" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="7.2500 -7.4900 3.2700" size="0.6500" material="canopy" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.1700 1.2000 1.2200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.1700 1.2000 3.4200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-6.4450 1.2000 4.5000" size="0.2750 0.0300 0.0300" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-6.7200 1.2000 4.4200" size="0.2000 0.2000 0.0700" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-6.7200 1.2000 4.3400" size="0.1600 0.1600 0.0200" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.1700 7.0000 1.2200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.1700 7.0000 3.4200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-6.4450 7.0000 4.5000" size="0.2750 0.0300 0.0300" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-6.7200 7.0000 4.4200" size="0.2000 0.2000 0.0700" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-6.7200 7.0000 4.3400" size="0.1600 0.1600 0.0200" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="4.6000 -7.4900 1.2200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="4.6000 -7.4900 3.4200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="4.6000 -7.7650 4.5000" size="0.0300 0.2750 0.0300" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="4.6000 -8.0400 4.4200" size="0.2000 0.2000 0.0700" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="4.6000 -8.0400 4.3400" size="0.1600 0.1600 0.0200" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="9.4000 -7.4900 1.2200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="9.4000 -7.4900 3.4200" size="0.0550 1.1000" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.4000 -7.7650 4.5000" size="0.0300 0.2750 0.0300" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.4000 -8.0400 4.4200" size="0.2000 0.2000 0.0700" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.4000 -8.0400 4.3400" size="0.1600 0.1600 0.0200" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.0700 -6.5900 0.4200" size="0.1100 0.3000" material="hydrant" contype="0" conaffinity="0"/>
+    <geom type="sphere" pos="-6.0700 -6.5900 0.7400" size="0.1100" material="hydrant" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.0700 -6.5900 0.7800" size="0.0400 0.0400" material="hydrant" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.6200 5.2000 0.5700" size="0.9000 2.3000 0.2500" material="taxi" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.6200 5.0500 1.0700" size="0.7800 1.2000 0.2500" material="win_dark" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.6200 5.0500 1.3200" size="0.8000 1.1500 0.0200" material="taxi" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.6200 5.0500 1.4200" size="0.3000 0.1000 0.0800" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.6200 5.0800 0.6500" size="0.9050 0.0400 0.1200" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-8.2200 2.8900 0.6000" size="0.1500 0.0100 0.0600" material="awning_red" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-8.4400 3.7500 0.3200" size="0.3200 0.1100" euler="0 90 0" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.0200 2.8900 0.6000" size="0.1500 0.0100 0.0600" material="awning_red" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.8000 3.7500 0.3200" size="0.3200 0.1100" euler="0 90 0" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-8.2200 7.5100 0.6000" size="0.1500 0.0100 0.0600" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-8.4400 6.6500 0.3200" size="0.3200 0.1100" euler="0 90 0" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-7.0200 7.5100 0.6000" size="0.1500 0.0100 0.0600" material="lamp_head" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-6.8000 6.6500 0.3200" size="0.3200 0.1100" euler="0 90 0" material="iron" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-4.5200 7.9000 4.1500" size="1.9000 4.1500 1" material="brick" euler="0 -90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-4.5220 7.9000 8.1000" size="1.9000 0.2000 1" material="stone" euler="0 -90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="2.7050 6.0000 4.1500" size="7.2250 4.1500 1" material="brick" euler="90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="9.9300 7.9000 4.1500" size="1.9000 4.1500 1" material="brick" euler="0 90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="2.7050 9.8000 4.1500" size="7.2250 4.1500 1" material="brick" euler="-90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-2.1117 7.9000 8.3000" size="2.4083 1.9000 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="2.7050 7.9000 8.3000" size="2.4083 1.9000 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.5217 7.9000 8.3000" size="2.4083 1.9000 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-4.5300 7.9000 1.3500" size="1.4000 1.0500 1" material="win_warm" euler="0 -90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="-4.5220 7.9000 3.0000" size="1.9000 0.1000 1" material="stone" euler="0 -90 90" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 6.2500 0.7000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 6.2500 2.1000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 7.3500 0.7000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 7.3500 2.1000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 8.4500 0.7000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 8.4500 2.1000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 9.5500 0.7000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 9.5500 2.1000" size="0.0400 0.1200 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.0700 6.9333 2.6200" size="0.5500 0.4733 0.0350" material="awning_navy" euler="0.000 -12.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.0700 7.9000 2.6200" size="0.5500 0.4733 0.0350" material="awning_navy" euler="0.000 -12.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.0700 8.8667 2.6200" size="0.5500 0.4733 0.0350" material="awning_navy" euler="0.000 -12.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5350 6.9500 4.4000" size="0.0150 0.3600 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5500 6.9500 4.4000" size="0.0120 0.3000 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5350 8.8500 4.4000" size="0.0150 0.3600 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5500 8.8500 4.4000" size="0.0120 0.3000 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5350 6.9500 7.0000" size="0.0150 0.3600 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5500 6.9500 7.0000" size="0.0120 0.3000 0.5500" material="win_dark" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5350 8.8500 7.0000" size="0.0150 0.3600 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5500 8.8500 7.0000" size="0.0120 0.3000 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-4.5600 8.8500 7.3000" size="0.0060 0.3000 0.2500" material="blind" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.0700 7.9000 3.8000" size="0.5500 1.0640 0.0250" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.6000 7.9000 4.0700" size="0.0060 1.0640 0.2500" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.0700 7.9000 6.4000" size="0.5500 1.0640 0.0250" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.6000 7.9000 6.6700" size="0.0060 1.0640 0.2500" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-5.0700 7.5212 5.1000" size="0.3500 1.4256 0.0200" material="iron" euler="65.765 0.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.2300 -5.9900 4.0000" size="2.7000 4.0000 1" material="brick_dark" euler="90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.2300 -5.9920 7.8000" size="2.7000 0.2000 1" material="stone" euler="90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="4.5300 0.0050 4.0000" size="5.9950 4.0000 1" material="brick_dark" euler="0 -90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="9.9300 0.0050 4.0000" size="5.9950 4.0000 1" material="brick_dark" euler="0 90 90" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.2300 6.0000 4.0000" size="2.7000 4.0000 1" material="brick_dark" euler="-90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="5.8800 -3.9917 8.0000" size="1.3500 1.9983 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="5.8800 0.0050 8.0000" size="1.3500 1.9983 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="5.8800 4.0017 8.0000" size="1.3500 1.9983 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="8.5800 -3.9917 8.0000" size="1.3500 1.9983 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="8.5800 0.0050 8.0000" size="1.3500 1.9983 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="8.5800 4.0017 8.0000" size="1.3500 1.9983 1" material="roof" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.2300 -6.0000 1.3500" size="2.2000 1.0500 1" material="win_warm" euler="90 0 0" contype="0" conaffinity="0"/>
+    <geom type="plane" pos="7.2300 -5.9920 3.0000" size="2.7000 0.1000 1" material="stone" euler="90 0 0" contype="0" conaffinity="0"/>
+    <geom type="box" pos="4.7800 -6.0300 0.7000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="4.7800 -6.0300 2.1000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="6.4133 -6.0300 0.7000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="6.4133 -6.0300 2.1000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="8.0467 -6.0300 0.7000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="8.0467 -6.0300 2.1000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.6800 -6.0300 0.7000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.6800 -6.0300 2.1000" size="0.1200 0.0400 0.7000" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.7300 -6.5400 2.6200" size="0.7400 0.5500 0.0350" material="awning_red" euler="12.000 0.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.5400 2.6200" size="0.7400 0.5500 0.0350" material="awning_red" euler="12.000 0.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="8.7300 -6.5400 2.6200" size="0.7400 0.5500 0.0350" material="awning_red" euler="12.000 0.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.4300 -6.0050 4.3250" size="0.3600 0.0150 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.4300 -6.0200 4.3250" size="0.3000 0.0120 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.4300 -6.0300 4.6250" size="0.3000 0.0060 0.2500" material="blind" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.0050 4.3250" size="0.3600 0.0150 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.0200 4.3250" size="0.3000 0.0120 0.5500" material="win_dark" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.0300 -6.0050 4.3250" size="0.3600 0.0150 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.0300 -6.0200 4.3250" size="0.3000 0.0120 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.4300 -6.0050 6.7750" size="0.3600 0.0150 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.4300 -6.0200 6.7750" size="0.3000 0.0120 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="5.4300 -6.0300 7.0750" size="0.3000 0.0060 0.2500" material="blind" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.0050 6.7750" size="0.3600 0.0150 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.0200 6.7750" size="0.3000 0.0120 0.5500" material="win_cool" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.0300 -6.0050 6.7750" size="0.3600 0.0150 0.6200" material="stone" contype="0" conaffinity="0"/>
+    <geom type="box" pos="9.0300 -6.0200 6.7750" size="0.3000 0.0120 0.5500" material="win_warm" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.5400 3.8000" size="1.5120 0.5500 0.0250" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -7.0700 4.0700" size="1.5120 0.0060 0.2500" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -6.5400 6.2500" size="1.5120 0.5500 0.0250" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="7.2300 -7.0700 6.5200" size="1.5120 0.0060 0.2500" material="iron" contype="0" conaffinity="0"/>
+    <geom type="box" pos="6.6496 -6.5400 5.0250" size="1.4806 0.3500 0.0200" material="iron" euler="0.000 -55.829 0.000" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 5.9960 4.8500" size="2.8800 0.0040 1.4440" material="mural_teal" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.9200 5.9920 3.4212" size="0.9600 0.0080 0.0456" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 5.9920 3.4212" size="0.9600 0.0080 0.0456" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.9200 5.9920 3.4212" size="0.9600 0.0080 0.0456" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.9200 5.9920 6.2788" size="0.9600 0.0080 0.0456" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.0000 5.9920 6.2788" size="0.9600 0.0080 0.0456" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.9200 5.9920 6.2788" size="0.9600 0.0080 0.0456" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-2.8260 5.9920 4.8500" size="0.0540 0.0080 1.4440" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="2.8260 5.9920 4.8500" size="0.0540 0.0080 1.4440" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.3500 5.9920 4.5840" size="0.4500 0.0080 0.7220" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.3500 5.9880 5.3668" size="0.5400 0.0120 0.0684" material="mural_rose" contype="0" conaffinity="0"/>
+    <geom type="box" pos="-1.1250 5.9880 5.7240" size="0.0450 0.0120 0.3420" material="mural_rose" euler="0.000 -14.000 0.000" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-1.5750 5.9880 4.0900" size="0.08 0.004" euler="90 0 0" material="mural_ink" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-1.2780 5.9880 3.9988" size="0.08 0.004" euler="90 0 0" material="mural_ink" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-1.0800 5.9880 4.2040" size="0.08 0.004" euler="90 0 0" material="mural_ink" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-1.4400 5.9880 4.3180" size="0.08 0.004" euler="90 0 0" material="mural_ink" contype="0" conaffinity="0"/>
+    <geom type="cylinder" pos="-1.1700 5.9880 4.4320" size="0.08 0.004" euler="90 0 0" material="mural_ink" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.3500 5.9920 5.2300" size="1.1700 0.0080 0.1520" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.3500 5.9920 4.7360" size="1.1700 0.0080 0.1520" material="mural_cream" contype="0" conaffinity="0"/>
+    <geom type="box" pos="0.9900 5.9920 4.2040" size="0.8100 0.0080 0.0836" material="mural_cream" contype="0" conaffinity="0"/>
   </worldbody>
+  <asset>
+    <texture name="brick" type="2d" builtin="flat" rgb1="0.8 0.8 0.8" mark="edge" markrgb="1 1 1" width="64" height="32"/>
+    <material name="brick" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.46 0.2 0.15 1" specular="0.05"/>
+    <material name="brick_dark" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.3 0.22 0.2 1" specular="0.05"/>
+    <texture name="slab" type="2d" builtin="flat" rgb1="1 1 1" mark="edge" markrgb="0.62 0.62 0.62" width="128" height="128"/>
+    <material name="sidewalk" texture="slab" texrepeat="0.7 0.7" texuniform="true" rgba="0.23 0.23 0.24 1" specular="0.1"/>
+    <material name="asphalt" rgba="0.07 0.073 0.08 1" specular="0.35" shininess="0.6"/>
+    <material name="roof" rgba="0.1 0.1 0.11 1" specular="0.1"/>
+    <material name="curb" rgba="0.42 0.42 0.43 1" specular="0.1"/>
+    <material name="paint_white" rgba="0.72 0.72 0.7 1" emission="0.1"/>
+    <texture name="zebra" type="2d" builtin="checker" rgb1="0.72 0.72 0.7" rgb2="0.07 0.073 0.08" width="64" height="64"/>
+    <material name="zebra" texture="zebra" texrepeat="0.85 0.0001" texuniform="true" emission="0.05"/>
+    <material name="paint_yellow" rgba="0.78 0.6 0.12 1" emission="0.1"/>
+    <material name="stone" rgba="0.55 0.52 0.47 1" specular="0.1"/>
+    <material name="iron" rgba="0.08 0.085 0.09 1" specular="0.5" shininess="0.5"/>
+    <material name="win_warm" rgba="1.0 0.78 0.48 1" emission="0.75"/>
+    <material name="win_cool" rgba="0.62 0.75 0.95 1" emission="0.55"/>
+    <material name="win_dark" rgba="0.06 0.07 0.09 1" specular="0.9" shininess="0.9"/>
+    <material name="blind" rgba="0.85 0.72 0.55 1" emission="0.35"/>
+    <material name="awning_red" rgba="0.42 0.07 0.08 1" specular="0.1"/>
+    <material name="awning_navy" rgba="0.08 0.12 0.26 1" specular="0.1"/>
+    <material name="bark" rgba="0.2 0.14 0.1 1"/>
+    <material name="canopy" rgba="0.06 0.2 0.09 1" specular="0.05"/>
+    <material name="lamp_head" rgba="1.0 0.9 0.72 1" emission="1"/>
+    <material name="taxi" rgba="0.95 0.7 0.08 1" specular="0.7" shininess="0.8"/>
+    <material name="hydrant" rgba="0.6 0.08 0.06 1" specular="0.4"/>
+    <material name="mural_teal" rgba="0.13 0.24 0.24 1" specular="0"/>
+    <material name="mural_cream" rgba="0.62 0.56 0.45 1" specular="0"/>
+    <material name="mural_rose" rgba="0.55 0.27 0.27 1" specular="0"/>
+    <material name="mural_ink" rgba="0.1 0.08 0.08 1" specular="0"/>
+  </asset>
 </mujoco>
