@@ -46,6 +46,9 @@ HOVER_Z = L.SURFACE_Z + 0.22    # grasp point height that carries a cup over the
 LIFT_HOVER = HOVER_Z - ZT_WORK
 PARK = (0.36, 0.54)  # where an idle gripper waits (x mirrored per arm): outside the handles, short of the coasters
 STREAM_DT = 0.04
+POINT_DT = 0.06         # simulation seconds given to each point of an arm path
+ARM_TICK = 0.02         # the simulator's arm control period (robot_control_freq_hz, 50 by default)
+LIFT_PEAK = 0.12        # fastest the torso lift is asked to go (m/s); it eases in and out
 
 HEAD_TILT_DEG = -25.0   # head pitched down to watch the track ahead while driving
 LOOK_MIN = 2.45         # the carried tray and its cups hide the floor closer than this (m ahead of the base)
@@ -80,6 +83,9 @@ class Waiter:
         self.q_head = np.zeros(2)
         self.waited_s = 0.0          # time spent stopped for a blocked aisle
         self.station = None          # the track pose drive_to last brought the waiter to
+        self.hand_pitch = 0.0        # how far both grippers are tipped up to keep the tray level (rad)
+        self.tray_up = None          # async callable: the carried tray's up vector in the world (its tilt sensor)
+        self.balanced: List[dict] = []
         self.on_blocked = None       # optional callback(distance_m) when the aisle is seen blocked
 
     # ---------------------------------------------------------------- setup
@@ -98,6 +104,8 @@ class Waiter:
             self.q_head = np.radians(np.array((await self.head.get_joint_positions()).values, float))
         self.waited_s = 0.0
         self.station = None
+        self.hand_pitch = 0.0
+        self.balanced = []
 
     # ----------------------------------------------------------------- eyes
     async def look_ahead(self) -> None:
@@ -222,7 +230,7 @@ class Waiter:
             move = asyncio.ensure_future(self.straight(math.hypot(target[0] - x, dy), speed_mm_s))
             try:
                 while not move.done():
-                    await asyncio.sleep(0.4)
+                    await asyncio.sleep(0.7)
                     _, y, _ = await self.true_pose()
                     left = abs(target[1] - y)
                     seen = await self.clear_ahead(left + 0.45)
@@ -263,7 +271,12 @@ class Waiter:
         """Move the torso lift and wait for it. The lift is slow to close the last millimetres
         when the arms are loaded, so close enough counts."""
         lift_m = min(max(lift_m, 0.0), 0.35)
-        await self.torso.do_command({"command": "set_joint_targets_radians", "values": [float(lift_m)]})
+        # ease the lift in and out (smoothstep), played by the simulator on its own clock
+        start = (await self.torso.get_joint_positions()).values[0] / 1000.0
+        ticks = max(4, int(math.ceil(max(0.4, 1.5 * abs(lift_m - start) / LIFT_PEAK) / ARM_TICK)))
+        profile = [start + (lift_m - start) * (3 * u * u - 2 * u ** 3) for u in (k / ticks for k in range(1, ticks + 1))]
+        await self.torso.move_through_joint_positions(
+            [JointPositions(values=[v * 1000.0]) for v in profile], extra={"waitAtEnd": False})
         deadline = await self.clock.now() + timeout
         last, still, polls = None, 0, 0
         while True:
@@ -286,7 +299,8 @@ class Waiter:
         return (kin.torso_frame(self.lift) @ self.chains[side].fk(self.q[side]))[:3, 3]
 
     def _solve(self, side: str, position: Sequence[float], seed: Sequence[float]) -> Optional[np.ndarray]:
-        target = kin.pose(position, FORWARD, RIGHT)
+        forward = (0.0, math.cos(self.hand_pitch), math.sin(self.hand_pitch))   # grippers tipped up by hand_pitch
+        target = kin.pose(position, forward, RIGHT)
         return kin.solve_ik(self.chains[side], target, seed, base=kin.torso_frame(self.lift))
 
     def plan_line(self, side: str, goal: Sequence[float], step: float) -> List[np.ndarray]:
@@ -310,33 +324,46 @@ class Waiter:
         return path
 
     async def _stream(self, paths: Dict[str, List[np.ndarray]]) -> None:
+        """Play joint paths (one point per STREAM_DT) on one or both arms.
+
+        Each path is handed to the simulator whole, as a trajectory it follows on its own clock,
+        so the motion is smooth however fast the simulation runs and however late a message is.
+        """
         n = max(len(p) for p in paths.values())
-        for i in range(n):
-            sends = []
-            for side, path in paths.items():
-                q = path[min(i, len(path) - 1)]
-                self.q[side] = q
-                sends.append(self.arms[side].do_command(
-                    {"command": "set_joint_targets_radians", "values": [float(v) for v in q]}))
-            await asyncio.gather(*sends)
-            await self.clock.sleep(STREAM_DT)
-        await self._settle(list(paths))
+        if n == 0:
+            return
+        per = max(1, int(round(POINT_DT / ARM_TICK)))
+        sends = []
+        for side, path in paths.items():
+            path = list(path) + [path[-1]] * (n - len(path))
+            prev, points = self.q[side], []
+            for q in path:
+                for k in range(1, per + 1):
+                    points.append(prev + (q - prev) * (k / per))
+                prev = q
+            self.q[side] = path[-1]
+            sends.append(self.arms[side].move_through_joint_positions(
+                [JointPositions(values=[math.degrees(v) for v in q]) for q in points], extra={"waitAtEnd": False}))
+        await asyncio.gather(*sends)
+        await self.clock.sleep(n * POINT_DT)
+        await self._settle(list(paths), timeout=8.0)
 
     async def _settle(self, sides: Sequence[str], tol_deg: float = 0.6, timeout: float = 4.0) -> None:
         """Wait until the arms are where they were told to go."""
         deadline = await self.clock.now() + timeout
-        polls = 0
+        polls, last = 0, None
         while True:
             worst = 0.0
             for side in sides:
                 now = np.array((await self.arms[side].get_joint_positions()).values, float)
                 worst = max(worst, float(np.abs(now - np.degrees(self.q[side])).max()))
-            if worst < tol_deg:
-                return
+            if worst < 0.25 and last is not None and abs(worst - last) < 0.04:
+                return          # there, and no longer moving
+            last = worst
             polls += 1
             if polls % 8 == 0 and await self.clock.now() > deadline:
-                if len(sides) == 2 and worst < 2.0:
-                    return      # two arms holding one tray pull on each other a little; that's fine
+                if worst < tol_deg or (len(sides) == 2 and worst < 2.0):
+                    return      # close enough; two arms holding one tray pull on each other a little
                 raise MoveError(f"{self.name} arm stopped {worst:.1f} deg short of its target (something is in the way)")
             await asyncio.sleep(0.05)
 
@@ -389,6 +416,65 @@ class Waiter:
         await self.grip(["left", "right"], close=True, wait=1.0)
         await self.set_lift(LIFT_CARRY)
         await self.advance(-L.DOCK_ADVANCE, slow)
+        await self.balance_tray()
+
+    async def tray_tilt(self) -> Tuple[float, float]:
+        """The carried tray's lean in degrees, seen from the waiter: (to its right, away from it)."""
+        up = await self.tray_up()
+        _, _, yaw = await self.true_pose()
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        clamp = lambda v: max(-1.0, min(1.0, v))  # noqa: E731
+        return (math.degrees(math.asin(clamp(up[0] * c + up[1] * s))),
+                math.degrees(math.asin(clamp(-up[0] * s + up[1] * c))))
+
+    async def balance_tray(self) -> None:
+        """Level the tray it has just lifted, before carrying it anywhere.
+
+        Loaded arms sag, and not equally, so a lifted tray leans a degree or two. The waiter reads
+        the lean and trims it out: one hand up and the other down for a sideways lean, both
+        grippers tipped for a lean forwards or back. It checks each trim and reverses one that
+        made things worse.
+        """
+        if self.tray_up is None:
+            return
+        await self.clock.sleep(0.6)
+        roll, pitch = await self.tray_tilt()
+        note = {"before_deg": round(math.hypot(roll, pitch), 2)}
+        sign = {"roll": 1.0, "pitch": 1.0}
+
+        async def trim(axis: str, amount: float) -> None:
+            if axis == "pitch":
+                self.hand_pitch += amount
+                amount = 0.0
+            points = {side: self.grasp_point(side) + np.array([0.0, 0.0, amount * (1 if side == "right" else -1)])
+                      for side in ("left", "right")}
+            await self.line(points, 0.003)
+            await self.clock.sleep(0.5)
+
+        try:
+            for _ in range(3):
+                if math.hypot(roll, pitch) < 0.25:
+                    break
+                for axis in ("roll", "pitch"):
+                    lean = roll if axis == "roll" else pitch
+                    if abs(lean) < 0.15:
+                        continue
+                    if axis == "roll":      # raise the low side's hand, lower the other
+                        amount = sign[axis] * max(-0.005, min(0.005, 0.8 * L.HANDLE_X * math.tan(math.radians(lean))))
+                    else:                   # tip both grippers back up
+                        amount = sign[axis] * max(-0.035, min(0.035, 0.8 * math.radians(lean)))
+                    await trim(axis, amount)
+                    new_roll, new_pitch = await self.tray_tilt()
+                    if abs(new_roll if axis == "roll" else new_pitch) > abs(lean) + 0.03:
+                        sign[axis] = -sign[axis]            # wrong way: go back and the other way
+                        await trim(axis, -2 * amount)
+                        new_roll, new_pitch = await self.tray_tilt()
+                    roll, pitch = new_roll, new_pitch
+        except MoveError as e:
+            self.log.warning(f"{self.name}: stopped balancing the tray: {e}")
+        note["after_deg"] = round(math.hypot(roll, pitch), 2)
+        self.balanced.append(note)
+        self.log.info(f"{self.name}: balanced the tray from {note['before_deg']} to {note['after_deg']} deg")
 
     async def set_down_tray(self, slow: float) -> None:
         """From the leg line facing a surface with the tray carried: put it down and let go."""
@@ -399,14 +485,12 @@ class Waiter:
     async def release_and_ready(self) -> None:
         """After set_down_tray: back out of the handles, raise the arms to working height, park them
         clear of the tray and come back in to serve."""
-        self.log.info(f"{self.name}: docked at {[round(v, 3) for v in await self.true_pose()]}")
+        self.hand_pitch = 0.0
         await self.advance(-L.DOCK_ADVANCE)
-        self.log.info(f"{self.name}: backed out to {[round(v, 3) for v in await self.true_pose()]}")
         await self.level(self.both(L.HANDLE_X, L.GRIP_Y), ZT_WORK)
         await self.level(self.both(*PARK), ZT_WORK)
         await self.set_lift(LIFT_HOVER)
         await self.advance(L.DOCK_ADVANCE)
-        self.log.info(f"{self.name}: back in at {[round(v, 3) for v in await self.true_pose()]}")
 
     async def regrip_ready(self) -> None:
         """After serving: back out and bring the grippers down level with the tray handles again."""

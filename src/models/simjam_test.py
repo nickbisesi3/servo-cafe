@@ -24,6 +24,7 @@ Extra commands: look, see, seat, block, unblock, layout (see README).
 """
 
 import asyncio
+import functools
 import math
 import random
 import time
@@ -203,6 +204,7 @@ class SimJamTest(Generic, EasyResource):
 
             self._note(robot, "picking up the tray")
             await w.prepare()
+            w.tray_up = functools.partial(self.props.up, L.tray_name(robot))     # the tray's tilt sensor
             await w.look_ahead()
             await w.ready_arms()
             await w.pick_up_tray(min(drive, 120))
@@ -241,7 +243,7 @@ class SimJamTest(Generic, EasyResource):
                     slot_side(slot),
                     await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.SURFACE_Z + L.TRAY_T,
                     await self._base_xy(w, L.coaster_center(table, seat)), L.coaster_z(seat), cup_step,
-                    probe=self._cup_probe(robot, cup_of[slot], seat) if debug else None)
+                    probe=self._cup_probe(robot, cup_of[slot], seat, rec, debug))
                 if not held:
                     LOGGER.warning(f"waiter {robot}: no firm hold on the cup for the {seat} seat")
             await self.clock.sleep(1.5)     # let the drinks settle before judging them
@@ -275,7 +277,8 @@ class SimJamTest(Generic, EasyResource):
                 await w.move_cup(
                     slot_side(slot),
                     await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.coaster_z(seat),
-                    await self._base_xy(w, slot_xy), L.SURFACE_Z + L.TRAY_T, cup_step)
+                    await self._base_xy(w, slot_xy), L.SURFACE_Z + L.TRAY_T, cup_step,
+                    probe=self._cup_probe(robot, cup_of[slot], seat, rec, debug))
             for s in truth["seats"]:
                 await self.props.set_seat(truth["table"], s, EMPTY)
 
@@ -297,20 +300,25 @@ class SimJamTest(Generic, EasyResource):
             if clearing is not None and not clearing.done():
                 clearing.cancel()       # its own finally puts the cone away
         rec["waited_for_aisle_s"] = round(w.waited_s, 1)
+        rec["tray_balanced"] = list(w.balanced)
         rec["final"] = await self._final_report(robot, rec.get("cups", 0))
         return rec
 
-    def _cup_probe(self, robot: str, cup: int, seat: str):
-        """Logs where a cup is and how it leans after each stage of a move (run with "debug": true)."""
+    def _cup_probe(self, robot: str, cup: int, seat: str, rec: dict, debug: bool):
+        """Called after each stage of a hand-over: remembers the most the held cup leaned, and with
+        "debug": true logs where the cup is and how it leans."""
         w = self.waiters[robot]
 
         async def probe(stage: str) -> None:
             pos, quat = await self.props.get(L.cup_name(robot, cup))
-            tray, _ = await self.props.get(L.tray_name(robot))
-            cx, cy = await self._base_xy(w, (pos[0], pos[1]))
-            tx, ty = await self._base_xy(w, (tray[0], tray[1]))
-            LOGGER.info(f"waiter {robot} {seat} cup, {stage}: z {pos[2] * 1000:.0f} mm, tilt {tilt_deg(quat):.1f} deg, "
-                        f"cup at ({cx:.3f}, {cy:.3f}), tray at ({tx:.3f}, {ty:.3f}) in the base frame")
+            if stage.split(" ")[0] in ("gripped", "lifted", "carried", "lowered"):
+                rec["max_cup_tilt_deg"] = round(max(rec.get("max_cup_tilt_deg", 0.0), tilt_deg(quat)), 1)
+            if debug:
+                tray, _ = await self.props.get(L.tray_name(robot))
+                cx, cy = await self._base_xy(w, (pos[0], pos[1]))
+                tx, ty = await self._base_xy(w, (tray[0], tray[1]))
+                LOGGER.info(f"waiter {robot} {seat} cup, {stage}: z {pos[2] * 1000:.0f} mm, tilt {tilt_deg(quat):.1f} deg, "
+                            f"cup at ({cx:.3f}, {cy:.3f}), tray at ({tx:.3f}, {ty:.3f}) in the base frame")
         return probe
 
     def _block_spot(self, robot: str, table: str) -> Optional[float]:
@@ -441,6 +449,7 @@ class SimJamTest(Generic, EasyResource):
             "boba_spilled": sum(rec.get("final", {}).get("boba_spilled", 0) for rec in recs),
             "max_tray_tilt_deg": round(max(rec["max_tray_tilt_deg"] for rec in recs), 1),
             "waited_for_aisle_s": round(sum(rec.get("waited_for_aisle_s", 0) for rec in recs), 1),
+            "max_cup_tilt_deg": round(max(rec.get("max_cup_tilt_deg", 0.0) for rec in recs), 1),
             "checks": checks_all,
             "waiters": {rec["robot"]: {k: v for k, v in rec.items() if k not in ("robot", "served_at", "_clearing")} for rec in recs},
         }

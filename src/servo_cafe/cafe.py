@@ -141,6 +141,11 @@ class Props:
         for k, (bx, by, bz) in enumerate(L.ball_offsets()):
             await self.set(L.ball_name(robot, cup, k), [x + bx, y + by, z + bz])
 
+    async def up(self, body: str) -> Tuple[float, float, float]:
+        """A body's own +Z axis in the world: straight up, (0, 0, 1), when it is level."""
+        _, (w, x, y, z) = await self.get(body)
+        return 2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)
+
     async def cup_report(self, robot: str, cup: int) -> Dict[str, object]:
         """Where a cup is, whether it stands, and how many boba are still in it."""
         pos, quat = await self.get(L.cup_name(robot, cup))
