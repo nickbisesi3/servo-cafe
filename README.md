@@ -1,6 +1,6 @@
 # Servo Cafe
 
-A futuristic boba cafe run by two TIAGo++ robot waiters, simulated in MuJoCo. Guests sit down, their seats light up green, and an overhead camera reads the lights to take the order. Each waiter lifts a tray of drinks with both arms, watches the aisle ahead with its own head camera, carries the tray down the track without spilling, sets it on the table and hands one cup to each lit seat. When the guests finish, their seats turn amber and the waiter clears the cups and takes the tray to the dish return.
+A futuristic boba cafe run by two TIAGo++ robot waiters, simulated in MuJoCo. Guests sit down, their seats light up green, and an overhead camera reads the lights to take the order. Each waiter lifts a tray of drinks with both arms, balances it, watches the aisle ahead with its own head camera, carries the tray down the track without spilling, sets it on the table and hands one cup to each lit seat. When the guests finish, their seats turn amber and the waiter clears the cups and takes the tray to the dish return.
 
 A passing run: every guest got exactly one upright, full cup on the coaster in front of their seat, nobody else got one, no boba left a cup, the tray stayed level, and the tray and every cup ended up at the dish return.
 
@@ -144,7 +144,7 @@ Every check is measured from the physics, per waiter, and listed under `metrics.
 | `tray_stayed_level` | The tray never tilted more than 8 degrees while carried. |
 | `table_cleared_to_dish_return` | The tray is at the dish return (within 6 cm of its spot) with every cup standing on it. |
 
-The run also fails if the service takes longer than `time_limit_s` (420 simulation seconds by default). `metrics` also holds `seed`, `rush`, `service_time_s`, `sim_speed`, `run_time_s`, `guests_served`, `guests_total`, `boba_spilled`, `max_tray_tilt_deg`, `waited_for_aisle_s`, and `waiters`: for each waiter its `table`, `guests`, what the camera read (`seen_table`, `seen_guests`), `cups`, the per-seat `delivered` report, `dwell_s`, `max_tray_tilt_deg`, `waited_for_aisle_s`, `aisle_blocked_at_y` (only when a cone was placed), `error`, and a `final` report (`tray_off_target_m`, `tray_tilt_deg`, `cups_on_tray`, `boba_spilled`). If a run is stopped or cannot start, `metrics` holds only `run_time_s`.
+The run also fails if the service takes longer than `time_limit_s` (420 simulation seconds by default). `metrics` also holds `seed`, `rush`, `service_time_s`, `sim_speed`, `run_time_s`, `guests_served`, `guests_total`, `boba_spilled`, `max_tray_tilt_deg`, `max_cup_tilt_deg` (the most a cup leaned while a gripper held it), `waiters.<waiter>.tray_balanced` (the tray's lean in degrees before and after the waiter balanced it, for each lift), `waited_for_aisle_s`, and `waiters`: for each waiter its `table`, `guests`, what the camera read (`seen_table`, `seen_guests`), `cups`, the per-seat `delivered` report, `dwell_s`, `max_tray_tilt_deg`, `waited_for_aisle_s`, `aisle_blocked_at_y` (only when a cone was placed), `error`, and a `final` report (`tray_off_target_m`, `tray_tilt_deg`, `cups_on_tray`, `boba_spilled`). If a run is stopped or cannot start, `metrics` holds only `run_time_s`.
 
 ### Times
 
@@ -205,9 +205,11 @@ The script waits up to 30 minutes of wall time for the run. See the note on slow
 | [`src/models/simjam_test.py`](src/models/simjam_test.py) | The `simjam-test` service: `reset`, `run`, `status` and the checks. |
 | [`scripts/run_demo.py`](scripts/run_demo.py), [`scripts/record_run.py`](scripts/record_run.py) | Run the task from a terminal, and record it as a video. |
 
-Four ideas other Viam builders can reuse:
+Six ideas other Viam builders can reuse:
 
-- **Two-arm carrying without a motion planner.** Both grippers hold a fixed pose and the torso lift does the lifting, so the tray cannot tilt. Cups are handled the same way: the arm only slides level, with the gripper pointing forward, and the torso lowers and raises it.
+- **Two-arm carrying without a motion planner.** Both grippers hold a fixed pose and the torso lift does the lifting. Cups are handled the same way: the arm only slides level, with the gripper pointing forward, and the torso lowers and raises it.
+- **Tray balancing from a tilt reading.** Loaded arms sag, so a lifted tray leans a degree or two. After every lift the waiter reads the tray's lean and trims it out: one hand up and the other down for a sideways lean, both grippers tipped for a lean forwards or back. It checks each trim and reverses one that made things worse, so it needs no calibration (`balance_tray` in `robot.py`). In testing the lean after lifting went from about 1 degree to about 0.1.
+- **Smooth motion at any simulation speed.** Arm paths and torso lifts are eased (slow start, slow stop) and handed to the simulator whole with `move_through_joint_positions(..., extra={"waitAtEnd": False})`, so the simulator plays them on its own clock. Sending one target at a time from the module stutters when the simulation runs slower than real time.
 - **Line-of-sight navigation check with one camera.** The waiter knows where its track line should appear in its head camera's image (from the head's kinematics and the camera's field of view). It samples the image along that line; where the glowing line is missing, something is standing on the track, and the distance to it falls out of the same projection. No depth, no model, about 60 lines in `robot.py` (`clear_ahead`).
 - **Seat lights as free bodies.** Each light is a two-coloured puck that the task moves with the world's `set_prop_pose`: hidden inside the stool, green side up, or amber side up. A camera sees real pixels change, with no custom rendering.
 - **Physics waits counted in simulation time.** `SimClock` in `cafe.py` reads simulation time from the world's `status` command. Every wait that is about physics (a gripper closing, a cup settling, guests drinking) is counted on it, so behaviour does not depend on how fast the simulator runs.

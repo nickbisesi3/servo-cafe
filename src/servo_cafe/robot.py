@@ -346,26 +346,29 @@ class Waiter:
                 [JointPositions(values=[math.degrees(v) for v in q]) for q in points], extra={"waitAtEnd": False}))
         await asyncio.gather(*sends)
         await self.clock.sleep(n * POINT_DT)
-        await self._settle(list(paths), timeout=8.0)
+        await self._settle(list(paths))
 
-    async def _settle(self, sides: Sequence[str], tol_deg: float = 0.6, timeout: float = 4.0) -> None:
-        """Wait until the arms are where they were told to go."""
+    async def _settle(self, sides: Sequence[str], tol_deg: float = 0.6, timeout: float = 6.0) -> None:
+        """Wait until the arms are where they were told to go and have stopped moving."""
+        if len(sides) == 2:
+            tol_deg = max(tol_deg, 2.0)     # two arms holding one tray pull on each other a little
         deadline = await self.clock.now() + timeout
-        polls, last = 0, None
+        polls, last, still = 0, None, 0
         while True:
             worst = 0.0
             for side in sides:
                 now = np.array((await self.arms[side].get_joint_positions()).values, float)
                 worst = max(worst, float(np.abs(now - np.degrees(self.q[side])).max()))
-            if worst < 0.25 and last is not None and abs(worst - last) < 0.04:
-                return          # there, and no longer moving
+            still = still + 1 if last is not None and abs(worst - last) < 0.03 else 0
+            if worst < tol_deg and still >= 2:
+                return
             last = worst
             polls += 1
             if polls % 8 == 0 and await self.clock.now() > deadline:
-                if worst < tol_deg or (len(sides) == 2 and worst < 2.0):
-                    return      # close enough; two arms holding one tray pull on each other a little
+                if worst < tol_deg:
+                    return
                 raise MoveError(f"{self.name} arm stopped {worst:.1f} deg short of its target (something is in the way)")
-            await asyncio.sleep(0.05)
+            await self.clock.sleep(0.06)
 
     async def line(self, moves: Dict[str, Sequence[float]], step: float = 0.012) -> None:
         """Move one or both grasp points in straight lines to base-frame positions (m)."""
