@@ -62,7 +62,7 @@ async def main() -> int:
 
         watcher = asyncio.create_task(progress())
         try:
-            result = await test.do_command(command, timeout=900)
+            result = await test.do_command(command, timeout=1800)
         finally:
             watcher.cancel()
         print(json.dumps(result.get("metrics", {}), indent=2, sort_keys=True))

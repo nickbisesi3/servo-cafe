@@ -36,6 +36,69 @@ def yaw_quat(deg: float) -> List[float]:
     return [math.cos(h), 0.0, 0.0, math.sin(h)]
 
 
+class WallClock:
+    """Plain wall-clock time, for when there is no simulator to ask."""
+    speed = 1.0
+
+    async def now(self) -> float:
+        return asyncio.get_running_loop().time()
+
+    async def sleep(self, seconds: float) -> None:
+        if seconds > 0:
+            await asyncio.sleep(seconds)
+
+
+class SimClock:
+    """Simulation time, read from the world's `status`.
+
+    A simulation rarely runs at exactly real time: in the cloud, with cameras streaming, it can
+    run at a third of it. Every wait that is about physics (a gripper closing, a cup settling,
+    how fast an arm is fed its path, how long guests drink) is counted on this clock, so the
+    waiters behave the same at any speed. `speed` is the measured sim seconds per wall second.
+    """
+
+    def __init__(self, world: GenericComponent):
+        self.world = world
+        self.speed = 1.0
+        self._sim: Optional[float] = None
+        self._wall = 0.0
+        self._wall_only = False
+
+    async def now(self) -> float:
+        loop = asyncio.get_running_loop()
+        if self._wall_only:
+            return loop.time()
+        try:
+            sim = float((await self.world.do_command({"command": "status"}))["sim_time"])
+        except Exception:  # noqa: BLE001 - a world without sim time: fall back to the wall clock for good
+            self._wall_only = True
+            return loop.time()
+        wall = loop.time()
+        if self._sim is None or sim < self._sim:          # first reading, or the world was reset
+            self._sim, self._wall = sim, wall
+        elif wall - self._wall >= 0.3:
+            self.speed = min(max((sim - self._sim) / (wall - self._wall), 0.05), 2.0)
+            self._sim, self._wall = sim, wall
+        return sim
+
+    async def sleep(self, seconds: float) -> None:
+        if seconds <= 0:
+            return
+        loop = asyncio.get_running_loop()
+        if seconds < 0.25:                                 # short: stretch by the measured speed
+            if loop.time() - self._wall > 1.0:
+                await self.now()
+            await asyncio.sleep(seconds / self.speed)
+            return
+        end = await self.now() + seconds
+        give_up = loop.time() + seconds * 40 + 5           # a paused world must not hang a run for ever
+        while loop.time() < give_up:
+            left = end - await self.now()
+            if left <= 0:
+                return
+            await asyncio.sleep(min(max(left / self.speed, 0.02), 0.3))
+
+
 class Props:
     """The cafe's movable bodies, through the world's prop commands."""
 
@@ -77,6 +140,11 @@ class Props:
         await self.set(L.cup_name(robot, cup), [x, y, z])
         for k, (bx, by, bz) in enumerate(L.ball_offsets()):
             await self.set(L.ball_name(robot, cup, k), [x + bx, y + by, z + bz])
+
+    async def up(self, body: str) -> Tuple[float, float, float]:
+        """A body's own +Z axis in the world: straight up, (0, 0, 1), when it is level."""
+        _, (w, x, y, z) = await self.get(body)
+        return 2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)
 
     async def cup_report(self, robot: str, cup: int) -> Dict[str, object]:
         """Where a cup is, whether it stands, and how many boba are still in it."""

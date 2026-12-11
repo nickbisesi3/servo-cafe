@@ -20,21 +20,23 @@
       "model": "viam-labs:mujoco-sim:world",
       "attributes": {
         "lighting": {
-          "headlight": 0.3,
+          "headlight": 0.2,
           "skybox": [
             [
-              0.1,
-              0.14,
-              0.24
+              0.2,
+              0.46,
+              0.92
             ],
             [
-              0.03,
-              0.04,
-              0.07
+              0.74,
+              0.87,
+              1.0
             ]
           ],
-          "shadow_size": 4096
-        }
+          "shadow_size": 1024,
+          "antialias": 2
+        },
+        "physics_dt": 0.004
       }
     },
     {
@@ -168,6 +170,26 @@
       }
     },
     {
+      "name": "head-cam-a",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "head-a",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 30.0
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 640,
+        "height": 480,
+        "fov_deg": 70.0,
+        "near_m": 0.02
+      }
+    },
+    {
       "name": "tiago-b-base",
       "api": "rdk:component:base",
       "model": "viam-labs:mujoco-sim:base",
@@ -286,6 +308,26 @@
       }
     },
     {
+      "name": "head-cam-b",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "head-b",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 30.0
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 640,
+        "height": 480,
+        "fov_deg": 70.0,
+        "near_m": 0.02
+      }
+    },
+    {
       "name": "overhead-cam",
       "api": "rdk:component:camera",
       "model": "viam-labs:mujoco-sim:camera",
@@ -320,16 +362,16 @@
       "frame": {
         "parent": "world",
         "translation": {
-          "x": -6400.0,
-          "y": -8400.0,
-          "z": 5200.0
+          "x": 0.0,
+          "y": -10600.0,
+          "z": 10000.0
         },
         "orientation": {
           "type": "ov_degrees",
           "value": {
-            "x": 0.56355,
-            "y": 0.70444,
-            "z": -0.43147,
+            "x": 0.0,
+            "y": 0.72083,
+            "z": -0.69311,
             "th": -90.0
           }
         }
@@ -338,7 +380,7 @@
         "world": "sim-world",
         "width": 1280,
         "height": 720,
-        "fov_deg": 55
+        "fov_deg": 47
       }
     },
     {

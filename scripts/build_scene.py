@@ -10,6 +10,7 @@ named cafe/<body>.
 """
 
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -20,6 +21,12 @@ from servo_cafe import layout as L  # noqa: E402
 
 GREEN = "0.13 0.6 0.05"
 AMBER = "0.62 0.16 0.0"
+# Daylight. Keep the total on an upward face (sun + sky fill + sky ambient + the camera's headlight
+# from the machine config) near 1.5: the overhead camera counts a seat light by pixels brighter
+# than 190 in green or red, and the dim green trim must stay well under that.
+SUN = "0.88 0.86 0.78"
+SKY_FILL = "0.28 0.32 0.4"
+SKY_AMBIENT = "0.3 0.34 0.42"
 out = []
 
 
@@ -62,6 +69,7 @@ def header():
     w('    <material name="pot" rgba="0.55 0.5 0.45 1" specular="0.2"/>')
     w('    <material name="glass" rgba="0.13 0.14 0.17 1" reflectance="0.25" specular="1" shininess="1"/>')
     w('    <material name="glass_top" rgba="0.17 0.18 0.22 1" reflectance="0.15" specular="1" shininess="1"/>')
+    w('    <material name="gold" rgba="0.55 0.38 0.1 1" emission="0.9" specular="1" shininess="1"/>')
     w('    <material name="steel" rgba="0.5 0.52 0.56 1" specular="0.8" shininess="0.8"/>')
     w(f'    <material name="green" rgba="{GREEN} 1" emission="0.8"/>')
     w(f'    <material name="green_dim" rgba="0.07 0.3 0.03 1" emission="0.5"/>')
@@ -72,10 +80,14 @@ def header():
     w('    <material name="tray" rgba="0.3 0.31 0.34 1" specular="1" shininess="1" reflectance="0.1"/>')
     w('  </asset>')
     w('  <worldbody>')
-    # lighting: a bright key light with shadows, a fill from the other side, and a
-    # row of shadowless ceiling lights over each aisle and the kitchen
-    w('    <light name="key" directional="true" pos="0 0 6" dir="0.3 0.2 -1" diffuse="0.75 0.76 0.8" specular="0.35 0.35 0.35"/>')
-    w('    <light name="fill" directional="true" pos="0 0 6" dir="-0.4 -0.3 -1" diffuse="0.35 0.36 0.38" specular="0.1 0.1 0.1" castshadow="false"/>')
+    # lighting: daytime. The key light is the sun (warm, with shadows); the fill is the blue sky,
+    # from the other side and with ambient light that reaches into the shadows; and a row of
+    # shadowless ceiling lights hangs over each aisle and the kitchen. The sky itself is the
+    # world's `lighting.skybox` in the machine config. The sun's direction and its specular are
+    # as they always were, so its glint on the glass floor is where the cameras never look.
+    w(f'    <light name="key" directional="true" pos="0 0 6" dir="0.3 0.2 -1" diffuse="{SUN}" specular="0.35 0.35 0.35"/>')
+    w(f'    <light name="fill" directional="true" pos="0 0 6" dir="-0.4 -0.3 -1" diffuse="{SKY_FILL}" ambient="{SKY_AMBIENT}" '
+      f'specular="0.1 0.1 0.1" castshadow="false"/>')
     spots = [(sx * 2.4, y) for sx in (-1, 1) for y in L.TABLE_YS] + [(0, 2.0), (0, -2.0), (0, -5.0)]
     for i, (x, y) in enumerate(spots):
         w(f'    <light name="ceiling{i}" pos="{x} {y} 3.4" dir="0 0 -1" diffuse="0.085 0.09 0.085" specular="0.06 0.06 0.06" '
@@ -285,6 +297,13 @@ def table(t):
     cyl("", (cx, cy, 0.026), 0.262, 0.003, "green_dim", VIS)
     for seat in L.SEATS:
         kx, ky = L.coaster_center(t, seat)
+        if seat == "far":
+            # a raised drink stand: steel stem, glass top, green rim
+            h = L.FAR_STAND_H
+            cyl("", (kx, ky, z + h / 2), L.FAR_STAND_R, h / 2, "steel")
+            cyl("", (kx, ky, z + h + 0.0008), L.FAR_STAND_R, 0.0008, "green", VIS)
+            cyl("", (kx, ky, z + h + 0.0012), L.FAR_STAND_R - 0.008, 0.0008, "glass_top", VIS)
+            continue
         cyl("", (kx, ky, z + 0.001), L.COASTER_R, 0.001, "green_dim", VIS)
         cyl("", (kx, ky, z + 0.0015), L.COASTER_R - 0.012, 0.001, "glass_top", VIS)
     tx, ty = L.tray_on_table(t)
@@ -382,6 +401,641 @@ def cup(r, i):
         close_body()
 
 
+def sign():
+    """The marquee over the front door, facing the street: SERVO CAFE in futuristic art deco.
+
+    A stepped black-glass ziggurat with brass edges, a brass sunburst behind a spire, tall
+    geometric letters in Viam green, speed lines either side and a lit pylon at each end.
+    Everything is boxes; nothing here collides.
+    """
+    _, y_out = room()
+    back, trim, face = -y_out - 0.10, -y_out - 0.138, -y_out - 0.155     # y of the three layers
+    z0 = 2.86                                                            # sits on the door header
+
+    def bar(x0, z_lo, x1, z_hi, material, y=trim, depth=0.008):
+        box("", ((x0 + x1) / 2, y, (z_lo + z_hi) / 2), (abs(x1 - x0) / 2, depth, abs(z_hi - z_lo) / 2), material, VIS)
+
+    def stroke(xa, za, xb, zb, thick, material, y=face, depth=0.02):
+        """A slanted bar from (xa, za) to (xb, zb) in the sign's plane."""
+        length = math.hypot(xb - xa, zb - za)
+        angle = -math.degrees(math.atan2(zb - za, xb - xa))
+        box("", ((xa + xb) / 2, y, (za + zb) / 2), (length / 2, depth, thick / 2), material, VIS, euler=(0, angle, 0))
+
+    # the ziggurat: three stepped tiers and a spire, each edged in brass
+    tiers = ((2.75, z0, z0 + 0.98), (1.75, z0 + 0.98, z0 + 1.24), (0.95, z0 + 1.24, z0 + 1.46), (0.38, z0 + 1.46, z0 + 1.64))
+    for half_w, lo, hi in tiers:
+        box("", (0, back, (lo + hi) / 2), (half_w, 0.03, (hi - lo) / 2), "glass", VIS)
+        bar(-half_w, hi - 0.022, half_w, hi, "gold")
+        for sx in (-1, 1):
+            bar(sx * half_w, lo, sx * (half_w - 0.022), hi, "gold")
+    bar(-2.75, z0, 2.75, z0 + 0.022, "gold")
+    box("", (0, back, z0 + 1.64 + 0.34), (0.05, 0.03, 0.34), "steel", VIS)             # the spire
+    for k in range(3):
+        bar(-0.16 + 0.05 * k, z0 + 1.70 + 0.16 * k, 0.16 - 0.05 * k, z0 + 1.725 + 0.16 * k, "green")
+
+    # the sunburst: brass rays fanning out from behind the spire
+    cx, cz = 0.0, z0 + 1.0
+    for k in range(-6, 7):
+        if k == 0:
+            continue
+        ang = math.radians(90 - 12.5 * k)
+        r0, r1 = 0.30, (1.42 if k % 2 == 0 else 1.12)
+        r1 = min(r1, 1.42 - 0.035 * abs(k) ** 1.5)
+        stroke(cx + r0 * math.cos(ang), cz + r0 * math.sin(ang), cx + r1 * math.cos(ang), cz + r1 * math.sin(ang),
+               0.028, "gold", y=trim - 0.004, depth=0.006)
+    for r in (0.30, 0.22):                                                               # the rising sun
+        n = 9
+        for i in range(n):
+            a0, a1 = math.pi * i / n, math.pi * (i + 1) / n
+            stroke(cx + r * math.cos(a0), cz + r * math.sin(a0), cx + r * math.cos(a1), cz + r * math.sin(a1),
+                   0.03, "green" if r > 0.25 else "gold", y=trim - 0.004, depth=0.006)
+
+    # the lettering: tall, geometric, high-waisted
+    lw, lh, t, gap, space = 0.36, 0.56, 0.075, 0.115, 0.30
+    zb = z0 + 0.24
+
+    def letter(ch, x):
+        def h(zf, x0=0.0, x1=1.0):          # a horizontal bar centred at height zf (0 bottom .. 1 top)
+            zc = zb + t / 2 + zf * (lh - t)
+            bar(x + x0 * lw, zc - t / 2, x + x1 * lw, zc + t / 2, "green", face, 0.02)
+
+        def v(xf, z_lo=0.0, z_hi=1.0):      # a vertical bar centred at xf (0 left .. 1 right)
+            xc = x + t / 2 + xf * (lw - t)
+            bar(xc - t / 2, zb + z_lo * lh, xc + t / 2, zb + z_hi * lh, "green", face, 0.02)
+
+        def d(xa, za, xb, zb_):             # a slanted bar between two points of the letter box
+            stroke(x + xa * lw, zb + za * lh, x + xb * lw, zb + zb_ * lh, t, "green")
+
+        waist = 0.56
+        if ch == "S":
+            h(1); h(waist); h(0); v(0, waist, 1); v(1, 0, waist + t / lh)
+        elif ch == "E":
+            v(0); h(1); h(0); h(waist, 0, 0.74)
+        elif ch == "F":
+            v(0); h(1); h(waist, 0, 0.74)
+        elif ch == "R":
+            v(0); h(1); h(waist); v(1, waist, 1); d(0.42, waist, 0.9, 0.0)
+        elif ch == "O":
+            v(0); v(1); h(1); h(0)
+        elif ch == "C":
+            v(0); h(1); h(0)
+        elif ch == "V":
+            d(0.1, 1.0, 0.5, 0.04); d(0.9, 1.0, 0.5, 0.04)
+        elif ch == "A":
+            d(0.1, 0.0, 0.5, 0.96); d(0.9, 0.0, 0.5, 0.96); h(0.22, 0.24, 0.76)
+
+    text = "SERVO CAFE"
+    width = sum(space if c == " " else lw for c in text) + gap * (len(text) - 1)
+    x = -width / 2
+    for c in text:
+        if c != " ":
+            letter(c, x)
+        x += (space if c == " " else lw) + gap
+    # brass rules above and below the name, speed lines either side
+    bar(-width / 2 - 0.08, zb - 0.09, width / 2 + 0.08, zb - 0.065, "gold")
+    bar(-width / 2 - 0.08, zb + lh + 0.065, width / 2 + 0.08, zb + lh + 0.09, "gold")
+    for sx in (-1, 1):
+        for k in range(3):
+            z = zb + 0.10 + 0.18 * k
+            bar(sx * (width / 2 + 0.14), z, sx * (width / 2 + 0.14 + 0.30 - 0.08 * k), z + 0.03, "green")
+
+    # a pylon at each end: stepped black glass with a strip of light, and a bracket down to the wall
+    for sx in (-1, 1):
+        px = sx * 2.93
+        for i, (hw, lo, hi) in enumerate(((0.13, 2.6, z0 + 1.10), (0.09, z0 + 1.10, z0 + 1.34), (0.05, z0 + 1.34, z0 + 1.52))):
+            box("", (px, back, (lo + hi) / 2), (hw, 0.05, (hi - lo) / 2), "glass", VIS)
+            bar(px - hw, hi - 0.02, px + hw, hi, "gold", y=back - 0.052)
+        bar(px - 0.022, 2.7, px + 0.022, z0 + 1.04, "green", y=back - 0.052)
+        box("", (sx * 1.5, -y_out - 0.04, z0 - 0.06), (0.03, 0.05, 0.07), "steel", VIS)
+
+
+def cone(r):
+    """A wet-floor cone that can be stood on a waiter's track to block the aisle."""
+    x, y = L.cone_park(r)
+    w(f'    <body name="{L.cone_name(r)}" pos="{x:.4f} {y:.4f} 0.002">')
+    w('      <freejoint/>')
+    w('      <geom type="box" size="0.17 0.17 0.012" pos="0 0 0.012" material="amber" mass="1.2"/>')
+    for k in range(5):
+        rad = 0.13 - 0.022 * k
+        w(f'      <geom type="cylinder" size="{rad:.3f} 0.06" pos="0 0 {0.084 + 0.12 * k:.3f}" material="{"amber" if k % 2 == 0 else "white"}" mass="0.08"/>')
+    close_body()
+
+
+# ---------------------------------------------------------------------------- the street outside
+# Everything below is scenery. No geom collides, none is named, no light is added, and nothing
+# stands over the dining room, so the planner, the physics and the props are untouched. Three more
+# rules keep the cameras' pictures of the room the same, so the seat and track readings are too:
+#   - MuJoCo sizes the shadow map and the near clip plane from the model's bounds: every geom's
+#     bounding sphere, but for a plane only a sphere a tenth of its size around its centre. So large
+#     flat things (ground, walls, roofs) are planes, cut into pieces where needed, and every piece
+#     of scenery fits inside the bounds the cafe already had. Check model.stat after any change here.
+#   - Tall things stand where the key light throws their shadows away from the room (+x, +y).
+#   - Nothing new is green, and nothing is reflective (each reflective surface costs a render pass).
+
+STREET_ASSETS = (
+    '    <texture name="brick" type="2d" builtin="flat" rgb1="0.8 0.8 0.8" mark="edge" markrgb="1 1 1" width="64" height="32"/>',
+    '    <material name="brick" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.6 0.3 0.22 1" specular="0.05"/>',
+    '    <material name="brick_dark" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.58 0.45 0.4 1" specular="0.05"/>',
+    '    <texture name="slab" type="2d" builtin="flat" rgb1="1 1 1" mark="edge" markrgb="0.62 0.62 0.62" width="128" height="128"/>',
+    # pavement, road and roofs in daylight colours
+    '    <material name="sidewalk" texture="slab" texrepeat="0.7 0.7" texuniform="true" rgba="0.46 0.46 0.47 1" specular="0.1"/>',
+    '    <texture name="asphalt" type="2d" builtin="flat" rgb1="0.17 0.175 0.185" mark="random" random="0.35" markrgb="0.23 0.23 0.24" width="256" height="256"/>',
+    '    <material name="asphalt" texture="asphalt" texrepeat="0.9 0.9" texuniform="true" specular="0.2" shininess="0.4"/>',
+    '    <texture name="soil" type="2d" builtin="flat" rgb1="0.12 0.09 0.07" mark="random" random="0.4" markrgb="0.2 0.16 0.12" width="64" height="64"/>',
+    '    <material name="soil" texture="soil" texrepeat="2 2" texuniform="true" specular="0"/>',
+    '    <material name="canopy_lit" rgba="0.09 0.25 0.1 1" specular="0.05"/>',
+    '    <material name="rubber" rgba="0.04 0.04 0.045 1" specular="0.1"/>',
+    '    <material name="chrome" rgba="0.5 0.52 0.55 1" specular="0.9" shininess="0.9"/>',
+    '    <material name="tail_light" rgba="0.8 0.06 0.05 1" emission="0.6"/>',
+    '    <texture name="checker" type="2d" builtin="checker" rgb1="0.06 0.06 0.06" rgb2="0.55 0.55 0.52" width="64" height="64"/>',
+    '    <material name="checker" texture="checker" texrepeat="18 1" texuniform="false"/>',
+    '    <material name="bistro" rgba="0.1 0.11 0.12 1" specular="0.5" shininess="0.6"/>',
+    '    <material name="marble" rgba="0.42 0.4 0.38 1" specular="0.3" shininess="0.6"/>',
+    '    <material name="boba_cup" rgba="0.55 0.4 0.28 1" specular="0.3"/>',
+    '    <material name="wood_frame" rgba="0.32 0.2 0.12 1" specular="0.1"/>',
+    '    <material name="chalkboard" rgba="0.07 0.08 0.08 1" specular="0"/>',
+    '    <material name="chalk" rgba="0.62 0.6 0.55 1" specular="0"/>',
+    '    <material name="chalk_pink" rgba="0.65 0.4 0.42 1" specular="0"/>',
+    '    <material name="roof" rgba="0.24 0.24 0.25 1" specular="0.1"/>',
+    '    <material name="curb" rgba="0.42 0.42 0.43 1" specular="0.1"/>',
+    '    <material name="paint_white" rgba="0.72 0.72 0.7 1" emission="0.1"/>',
+    '    <texture name="zebra" type="2d" builtin="checker" rgb1="0.72 0.72 0.7" rgb2="0.07 0.073 0.08" width="64" height="64"/>',
+    '    <material name="zebra" texture="zebra" texrepeat="0.85 0.0001" texuniform="true" emission="0.05"/>',
+    '    <material name="paint_yellow" rgba="0.78 0.6 0.12 1" emission="0.1"/>',
+    '    <material name="stone" rgba="0.55 0.52 0.47 1" specular="0.1"/>',
+    '    <material name="iron" rgba="0.08 0.085 0.09 1" specular="0.5" shininess="0.5"/>',
+    '    <material name="win_warm" rgba="1.0 0.78 0.48 1" emission="0.75"/>',
+    '    <material name="win_cool" rgba="0.62 0.75 0.95 1" emission="0.55"/>',
+    '    <material name="win_dark" rgba="0.06 0.07 0.09 1" specular="0.9" shininess="0.9"/>',
+    '    <material name="blind" rgba="0.85 0.72 0.55 1" emission="0.35"/>',
+    '    <material name="awning_red" rgba="0.42 0.07 0.08 1" specular="0.1"/>',
+    '    <material name="awning_navy" rgba="0.08 0.12 0.26 1" specular="0.1"/>',
+    '    <material name="bark" rgba="0.2 0.14 0.1 1"/>',
+    '    <material name="canopy" rgba="0.06 0.2 0.09 1" specular="0.05"/>',
+    '    <material name="lamp_head" rgba="1.0 0.9 0.72 1" emission="1"/>',
+    '    <material name="taxi" rgba="0.95 0.7 0.08 1" specular="0.7" shininess="0.8"/>',
+    '    <material name="hydrant" rgba="0.6 0.08 0.06 1" specular="0.4"/>',
+    '    <material name="mural_teal" rgba="0.13 0.24 0.24 1" specular="0"/>',
+    '    <material name="mural_cream" rgba="0.62 0.56 0.45 1" specular="0"/>',
+    '    <material name="mural_rose" rgba="0.55 0.27 0.27 1" specular="0"/>',
+    '    <material name="mural_ink" rgba="0.1 0.08 0.08 1" specular="0"/>',
+)
+
+SIDEWALK = 2.0       # width of the sidewalk outside the west storefront (m)
+SIDEWALK_S = 1.8     # ... and outside the south one
+AVENUE = 7.0         # width of the street to the west; the side street to the south is narrower
+REACH = 12.5         # how far the streets run from the cafe's centre
+# a plane faces along its local +z; these turn it to face each way, with its local x horizontal
+FACING = {"up": None, "-x": (0, -90, 90), "+x": (0, 90, 90), "-y": (90, 0, 0), "+y": (-90, 0, 0)}
+
+
+def street_box(pos, half, material, euler=None):
+    box("", pos, half, material, VIS, euler)
+
+
+def street_cyl(pos, radius, half, material):
+    cyl("", pos, radius, half, material, VIS)
+
+
+def street_plane(pos, half_a, half_b, material, facing="up", max_half=None):
+    """A finite plane, seen from the side it faces. Ground: half_a, half_b are its x, y half-sizes.
+    Walls: half_a runs along the wall, half_b is half its height. With max_half, a ground plane is
+    laid as tiles no bigger than that, so each one counts for less in the model's bounds."""
+    if max_half and facing == "up":
+        na, nb = math.ceil(half_a / max_half - 1e-9), math.ceil(half_b / max_half - 1e-9)
+        for i in range(na):
+            for j in range(nb):
+                street_plane((pos[0] - half_a + (2 * i + 1) * half_a / na, pos[1] - half_b + (2 * j + 1) * half_b / nb, pos[2]),
+                             half_a / na, half_b / nb, material)
+        return
+    e = FACING[facing]
+    e = f' euler="{e[0]} {e[1]} {e[2]}"' if e else ""
+    w(f'    <geom type="plane" pos="{pos[0]:.4f} {pos[1]:.4f} {pos[2]:.4f}" size="{half_a:.4f} {half_b:.4f} 1" '
+      f'material="{material}"{e} {VIS}/>')
+
+
+# ---------------------------------------------------------------------------- meshes for the scenery
+# Rounded things (the cab, tree canopies, awnings, café furniture) are meshes written into the file
+# itself, so the package is still the one XML file. They follow the same rules as the rest of the
+# scenery, and each piece is small, because a mesh counts in the model's bounds as a sphere around
+# its centre. MuJoCo keeps edges sharp where faces meet at a steep angle (smoothnormal is off).
+
+MESH_ASSETS = []
+_meshes = {}
+
+
+def mesh(verts, faces):
+    """Register a mesh (vertices in metres around its own origin) and return its asset name.
+    Identical meshes are written once."""
+    v = " ".join(f"{c:.4f}" for p in verts for c in p)
+    f = " ".join(str(i) for t in faces for i in t)
+    if (v, f) not in _meshes:
+        _meshes[(v, f)] = name = f"street_mesh{len(_meshes)}"
+        MESH_ASSETS.append(f'    <mesh name="{name}" vertex="{v}" face="{f}" inertia="shell"/>')
+    return _meshes[(v, f)]
+
+
+def street_mesh(m, pos, material, euler=None):
+    e = f' euler="{euler[0]:.3f} {euler[1]:.3f} {euler[2]:.3f}"' if euler else ""
+    w(f'    <geom type="mesh" mesh="{m}" pos="{pos[0]:.4f} {pos[1]:.4f} {pos[2]:.4f}"{e} material="{material}" {VIS}/>')
+
+
+def _sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _facing(verts, tri, out):
+    """The triangle wound so its front faces along `out`."""
+    a, b, c = (verts[i] for i in tri)
+    return tri if _dot(_cross(_sub(b, a), _sub(c, a)), out) >= 0 else (tri[0], tri[2], tri[1])
+
+
+def revolve(profile, n=24):
+    """A solid of revolution about z. `profile` is (radius, z) from the bottom up the outside and
+    back to the axis; a radius of 0 is a single point on the axis."""
+    verts, rings = [], []
+    for r, z in profile:
+        if r < 1e-6:
+            rings.append([len(verts)])
+            verts.append((0.0, 0.0, z))
+        else:
+            rings.append(list(range(len(verts), len(verts) + n)))
+            verts += [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), z) for k in range(n)]
+    faces = []
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n):
+            k1 = (k + 1) % n
+            if len(a) == 1:
+                faces.append((a[0], b[k1], b[k]))
+            elif len(b) == 1:
+                faces.append((a[k], a[k1], b[0]))
+            else:
+                faces += [(a[k], a[k1], b[k1]), (a[k], b[k1], b[k])]
+    return verts, faces
+
+
+def loft(sections):
+    """A closed solid through cross-sections (same number of points each, in the same order, each
+    convex), capped at both ends."""
+    m = len(sections[0])
+    verts = [p for s in sections for p in s]
+    cents = [tuple(sum(p[i] for p in s) / m for i in range(3)) for s in sections]
+    faces = []
+    for j in range(len(sections) - 1):
+        mid = tuple((cents[j][i] + cents[j + 1][i]) / 2 for i in range(3))
+        for k in range(m):
+            a, b = j * m + k, j * m + (k + 1) % m
+            c, d = a + m, b + m
+            for tri in ((a, b, d), (a, d, c)):
+                cen = tuple(sum(verts[i][q] for i in tri) / 3 for q in range(3))
+                faces.append(_facing(verts, tri, _sub(cen, mid)))
+    for j, other in ((0, 1), (len(sections) - 1, len(sections) - 2)):
+        ci = len(verts)
+        verts.append(cents[j])
+        out = _sub(cents[j], cents[other])
+        for k in range(m):
+            faces.append(_facing(verts, (ci, j * m + k, j * m + (k + 1) % m), out))
+    return verts, faces
+
+
+def blob(radius, seed, squash=0.85, lumps=0.13):
+    """A lumpy ball: an icosphere pushed in and out by a few random waves (a tree's canopy)."""
+    t = (1 + 5 ** 0.5) / 2
+    verts = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+             (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    faces = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2),
+             (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11),
+             (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    verts = [tuple(c / math.sqrt(_dot(v, v)) for c in v) for v in verts]
+    for _ in range(2):
+        cache, nf = {}, []
+
+        def mid(i, j):
+            key = (min(i, j), max(i, j))
+            if key not in cache:
+                p = tuple((verts[i][q] + verts[j][q]) / 2 for q in range(3))
+                cache[key] = len(verts)
+                verts.append(tuple(c / math.sqrt(_dot(p, p)) for c in p))
+            return cache[key]
+        for a, b, c in faces:
+            ab, bc, ca = mid(a, b), mid(b, c), mid(c, a)
+            nf += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        faces = nf
+    rng = random.Random(seed)
+    waves = [((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)), rng.uniform(0, 6.3)) for _ in range(5)]
+    out = []
+    for v in verts:
+        k = 1 + lumps * sum(math.sin(2.2 * _dot(d, v) + ph) for d, ph in waves) / 2.2
+        out.append((radius * k * v[0], radius * k * v[1], radius * k * v[2] * squash))
+    return out, [_facing(out, f, tuple(sum(out[i][q] for i in f) for q in range(3))) for f in faces]
+
+
+def two_sided(verts, faces, out):
+    """A thin surface seen from both sides: each face wound to face along out(centroid), plus a
+    back copy on its own vertices so the two sides shade apart."""
+    n = len(verts)
+    front = []
+    for f in faces:
+        cen = tuple(sum(verts[i][q] for i in f) / 3 for q in range(3))
+        front.append(_facing(verts, f, out(cen)))
+    return verts + verts, front + [(a + n, c + n, b + n) for a, b, c in front]
+
+
+def awning_panel(span, depth, drop, valance, scallops):
+    """A quarter-round fabric awning, `span` wide, from the wall (y = 0) out `depth` and down `drop`,
+    with a scalloped valance hanging from its front edge. Local x runs along the wall, y out from it."""
+    nu, nt = max(4, int(span / 0.12)), 7
+    verts, faces = [], []
+    for i in range(nu + 1):
+        x = -span / 2 + span * i / nu
+        for j in range(nt + 1):
+            a = math.pi / 2 * j / nt
+            verts.append((x, depth * math.sin(a), -drop * (1 - math.cos(a))))
+    for i in range(nu):
+        for j in range(nt):
+            a, b = i * (nt + 1) + j, (i + 1) * (nt + 1) + j
+            faces += [(a, b, b + 1), (a, b + 1, a + 1)]
+    base = len(verts)
+    for i in range(nu + 1):
+        x = -span / 2 + span * i / nu
+        scallop = abs(math.sin(math.pi * scallops * i / nu))
+        verts += [(x, depth, -drop), (x, depth, -drop - valance - 0.06 * scallop)]
+    for i in range(nu):
+        a, b = base + 2 * i, base + 2 * i + 2
+        faces += [(a, b, b + 1), (a, b + 1, a + 1)]
+    return two_sided(verts, faces, lambda c: (0, 1, 0) if c[1] > depth - 1e-6 else (0, c[1] / depth, 1 - c[1] / depth + 0.2))
+
+
+def streetscape():
+    """The corner the cafe stands on: two streets meeting at its south-west corner, crossings,
+    sidewalks with trees and street lamps, a cab at the kerb, and the brick buildings next door
+    (north and east) with fire escapes and a painted ad. It frames the scene camera's view and
+    the 3D view without touching anything the simulation or the cameras' readings use."""
+    x_out, y_out = room()
+    wx, sy = -x_out - 0.05, -y_out - 0.05          # where the storefronts' outside faces meet the sidewalk
+    kx, ky = wx - SIDEWALK, sy - SIDEWALK_S        # the kerb lines
+    rx = kx - AVENUE                               # the far side of the avenue
+    zw = 0.12                                      # sidewalk height
+
+    # sidewalks (the south one takes the corner), kerb faces and kerb stones
+    street_plane(((wx + kx) / 2, (sy + REACH) / 2, zw), (wx - kx) / 2, (REACH - sy) / 2, "sidewalk")
+    street_plane(((kx + REACH) / 2, (sy + ky) / 2, zw), (REACH - kx) / 2, (sy - ky) / 2, "sidewalk")
+    street_plane((kx, (ky + REACH) / 2, zw / 2), (REACH - ky) / 2, zw / 2, "curb", "-x")
+    street_plane(((kx + REACH) / 2, ky, zw / 2), (REACH - kx) / 2, zw / 2, "curb", "-y")
+    street_plane((kx + 0.08, (ky + REACH) / 2, zw + 0.001), 0.08, (REACH - ky) / 2, "curb")
+    street_plane(((kx + 0.16 + REACH) / 2, ky + 0.08, zw + 0.001), (REACH - kx - 0.16) / 2, 0.08, "curb")
+    # the roads: a plane's far half is as wide as its near half, so each runs back under the sidewalk
+    # to the storefront, which keeps its centre inside the bounds
+    ax = (wx + rx) / 2
+    street_plane((ax, 0, 0.004), (wx - rx) / 2, REACH, "asphalt", max_half=4.5)
+    side_c = -8.4                                  # the side street's centre line
+    street_plane(((kx + REACH) / 2, side_c, 0.005), (REACH - kx) / 2, sy - side_c, "asphalt", max_half=2.45)
+    # a double yellow line down the avenue, and a crossing over it at the corner
+    cx_av = (kx + rx) / 2
+    for d in (-0.09, 0.09):
+        street_plane((cx_av + d, (ky + 2.2 + 10.2) / 2, 0.007), 0.05, (10.2 - ky - 2.2) / 2, "paint_yellow", max_half=2.0)
+    street_plane((cx_av, ky + 1.0, 0.007), AVENUE / 2 - 0.3, 0.9, "zebra")
+
+    # trees and street lamps; none between the scene camera and the dining room, or in front of the sign
+    trunk = mesh(*revolve([(0, 0), (0.17, 0), (0.12, 0.1), (0.095, 0.4), (0.08, 1.5), (0.06, 2.05), (0, 2.1)], 12))
+    grate = mesh(*revolve([(0.36, 0), (0.55, 0), (0.55, 0.012), (0.36, 0.012), (0.36, 0)], 4))
+
+    def tree(x, y, seed):
+        street_plane((x, y, zw + 0.002), 0.55, 0.55, "soil")
+        street_mesh(grate, (x, y, zw + 0.002), "iron", (0, 0, 45))
+        street_mesh(trunk, (x, y, zw), "bark")
+        for k, (dx, dy, dz, r) in enumerate(((0, 0, 2.6, 0.9), (0.5, 0.3, 2.4, 0.66), (-0.15, -0.3, 3.15, 0.62),
+                                             (-0.45, 0.25, 2.5, 0.5))):
+            street_mesh(mesh(*blob(r, seed * 10 + k)), (x + dx, y + dy, zw + dz), "canopy" if k % 2 == 0 else "canopy_lit")
+        for ang, length in ((35, 0.7), (-140, 0.6)):  # two limbs reaching into the canopy
+            a = math.radians(ang)
+            street_box((x + 0.25 * math.cos(a), y + 0.25 * math.sin(a), zw + 2.15), (0.03, 0.03, length / 2), "bark",
+                       (-38 * math.sin(a), 38 * math.cos(a), 0))
+
+    def lamp(x, y, arm_x, arm_y):
+        for k in range(2):                         # the pole in two lengths, so each fits the bounds
+            street_cyl((x, y, zw + 1.1 + 2.2 * k), 0.055, 1.1, "iron")
+        ax, ay = x + arm_x * 0.55, y + arm_y * 0.55
+        street_box(((x + ax) / 2, (y + ay) / 2, zw + 4.38), (max(abs(ax - x) / 2, 0.03), max(abs(ay - y) / 2, 0.03), 0.03), "iron")
+        street_box((ax, ay, zw + 4.3), (0.2, 0.2, 0.07), "iron")
+        street_box((ax, ay, zw + 4.22), (0.16, 0.16, 0.02), "lamp_head")
+
+    for k, y in enumerate((4.4, 8.6)):
+        tree(kx + 0.85, y, k + 1)
+    tree(7.4, ky + 0.6, 3)
+    for y in (1.2, 7.0):
+        lamp(kx + 0.35, y, -1, 0)
+    for x in (4.6, 9.4):
+        lamp(x, ky + 0.3, 0, -1)
+    # a fire hydrant at the corner and a cab waiting at the kerb on the west street
+    hx, hy = kx + 0.45, sy - 0.6
+    street_mesh(mesh(*revolve([(0, 0), (0.16, 0), (0.16, 0.05), (0.12, 0.07), (0.11, 0.1), (0.1, 0.5), (0.13, 0.52),
+                               (0.13, 0.56), (0.1, 0.58), (0.09, 0.66), (0.05, 0.71), (0.03, 0.76), (0, 0.77)], 18)),
+                (hx, hy, zw), "hydrant")
+    nozzle = mesh(*revolve([(0, 0), (0.05, 0), (0.05, 0.08), (0.06, 0.09), (0.06, 0.12), (0, 0.12)], 12))
+    for turn in ((0, 90, 0), (0, -90, 0), (90, 0, 0)):
+        street_mesh(nozzle, (hx, hy, zw + 0.4), "hydrant" if turn[0] == 0 else "chrome", turn)
+    taxi(kx - 1.1, 5.2)
+    sidewalk_cafe(wx, sy, zw)
+
+    # the buildings next door, a party wall's width past the cafe's solid walls
+    nb0, eb0 = y_out + 0.06, x_out + 0.06
+    building(x0=wx, x1=eb0 + 5.4, y0=nb0, y1=nb0 + 3.8, storey=2.6, wall="brick", front="west",
+             party="-y", awning="awning_navy", seed=3)
+    building(x0=eb0, x1=eb0 + 5.4, y0=sy, y1=nb0, storey=2.45, wall="brick_dark", front="south",
+             party="-x", awning="awning_red", seed=7)
+    mural(nb0)
+
+
+def building(x0, x1, y0, y1, storey, wall, front, party, awning, seed):
+    """A two-storey brick block over a shop: plane walls and roof, a lit shopfront under an awning,
+    a row of windows on each floor (some lit, some not), stone bands and a fire escape."""
+    rng = random.Random(seed)
+    ground = 3.1
+    top = ground + 2 * storey
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    # walls: the street front, the party wall seen over the cafe, the far side, and the roof
+    faces = {"-x": ((x0, cy), y1 - y0), "+x": ((x1, cy), y1 - y0), "-y": ((cx, y0), x1 - x0), "+y": ((cx, y1), x1 - x0)}
+    street_face = "-x" if front == "west" else "-y"
+    for f in (street_face, party, "+x", "+y"):
+        (px, py), length = faces[f]
+        street_plane((px, py, top / 2), length / 2, top / 2, wall, f)
+        if f == street_face:                       # a stone cornice
+            out = (-0.002, 0) if f == "-x" else (0, -0.002)
+            street_plane((px + out[0], py + out[1], top - 0.2), length / 2, 0.2, "stone", f)
+    street_plane((cx, cy, top), (x1 - x0) / 2, (y1 - y0) / 2, "roof", max_half=2.5)
+
+    # the street front: everything below is laid out along it (a) and out from it (depth)
+    if front == "west":
+        a0, a1 = y0, y1
+
+        def at(a, depth, z, half_a, half_d, half_z, material, euler=None):
+            street_box((x0 - depth, a, z), (half_d, half_a, half_z), material, euler)
+    else:
+        a0, a1 = x0, x1
+
+        def at(a, depth, z, half_a, half_d, half_z, material, euler=None):
+            street_box((a, y0 - depth, z), (half_a, half_d, half_z), material, euler)
+    span = a1 - a0
+    mid = (a0 + a1) / 2
+    (px, py), _ = faces[street_face]
+    street_plane((px - 0.01, py, 1.35) if front == "west" else (px, py - 0.01, 1.35), span / 2 - 0.5, 1.05, "win_warm", street_face)
+    street_plane((px - 0.002, py, ground - 0.1) if front == "west" else (px, py - 0.002, ground - 0.1), span / 2, 0.1, "stone", street_face)
+    for k in range(4):                             # stone piers, each in two lengths to fit the bounds
+        for z in (0.7, 2.1):
+            at(a0 + 0.25 + k * (span - 0.5) / 3, 0.04, z, 0.12, 0.04, 0.7, "stone")
+    n = 3                                          # the awning: rounded fabric panels on iron arms
+    width = (span - 0.9) / n
+    panel = mesh(*awning_panel(width - 0.02, 1.0, 0.55, 0.2, max(2, round(width / 0.35))))
+    for k in range(n):
+        a = a0 + 0.45 + (k + 0.5) * width
+        pos, turn = ((x0, a, 2.95), (0, 0, 90)) if front == "west" else ((a, y0, 2.95), (0, 0, 180))
+        street_mesh(panel, pos, awning, turn)
+        for end in (-1, 1):                        # an arm under each end of the panel
+            arm = a + end * (width / 2 - 0.06)
+            at(arm, 0.5, 2.62, 0.012, 0.5, 0.012, "iron", (0, -33, 0) if front == "west" else (33, 0, 0))
+    # windows on both floors: a stone surround and glass that is lit warm, lit cool, or dark
+    cols = max(2, int(span / 1.5))
+    for f in range(2):
+        zc = ground + f * storey + storey / 2
+        for c in range(cols):
+            a = a0 + (c + 0.5) * span / cols
+            at(a, 0.015, zc, 0.36, 0.015, 0.62, "stone")
+            pick = rng.random()
+            glass = "win_warm" if pick < 0.42 else ("win_cool" if pick < 0.55 else "win_dark")
+            at(a, 0.03, zc, 0.3, 0.012, 0.55, glass)
+            if glass == "win_warm" and rng.random() < 0.3:
+                at(a, 0.04, zc + 0.3, 0.3, 0.006, 0.25, "blind")
+    # the fire escape: a landing per floor across the middle bays, a railing, and a stair between
+    e0, e1 = a0 + span * 0.22, a0 + span * 0.78
+    for f in range(2):
+        z = ground + f * storey + 0.7
+        at((e0 + e1) / 2, 0.55, z, (e1 - e0) / 2, 0.55, 0.025, "iron")
+        at((e0 + e1) / 2, 1.08, z + 0.27, (e1 - e0) / 2, 0.006, 0.25, "iron")
+    run = (e1 - e0) * 0.55
+    ang = math.degrees(math.atan2(storey, run))
+    length = math.hypot(storey, run)
+    z = ground + storey + 0.7
+    if front == "west":
+        street_box((x0 - 0.55, e0 + 0.1 + run / 2, z - storey / 2), (0.35, length / 2, 0.02), "iron", euler=(ang, 0, 0))
+    else:
+        street_box((e0 + 0.1 + run / 2, y0 - 0.55, z - storey / 2), (length / 2, 0.35, 0.02), "iron", euler=(0, -ang, 0))
+
+
+def mural(y):
+    """A faded painted ad on the party wall above the cafe, facing in: a boba cup on teal."""
+    kx, kz, z0 = 0.9, 0.76, 4.85         # drawn on a 6.4 x 3.8 grid centred at height 5.6, then scaled to fit
+
+    def flat(x, z, hx, hz, material, depth=0.004, euler=None):
+        street_box((x * kx, y - depth, z0 + (z - 5.6) * kz), (hx * kx, depth, hz * kz), material, euler)
+
+    flat(0, 5.6, 3.2, 1.9, "mural_teal")
+    for zc in (3.72, 7.48):
+        for xc in (-2.1333, 0, 2.1333):
+            flat(xc, zc, 1.0667, 0.06, "mural_cream", 0.008)
+    for xc in (-3.14, 3.14):
+        flat(xc, 5.6, 0.06, 1.9, "mural_cream", 0.008)
+    flat(-1.5, 5.25, 0.5, 0.95, "mural_cream", 0.008)                        # the cup
+    flat(-1.5, 6.28, 0.6, 0.09, "mural_rose", 0.012)                         # its lid
+    flat(-1.25, 6.75, 0.05, 0.45, "mural_rose", 0.012, euler=(0, -14, 0))   # the straw
+    for px, pz in ((-1.75, 4.6), (-1.42, 4.48), (-1.2, 4.75), (-1.6, 4.9), (-1.3, 5.05)):
+        w(f'    <geom type="cylinder" pos="{px * kx:.4f} {y - 0.012:.4f} {z0 + (pz - 5.6) * kz:.4f}" size="0.08 0.004" '
+          f'euler="90 0 0" material="mural_ink" {VIS}/>')
+    for k, (half, zc) in enumerate(((1.3, 6.1), (1.3, 5.45), (0.9, 4.75))):  # the lettering, worn to bars
+        flat(0.2 + half, zc, half, 0.2 if k < 2 else 0.11, "mural_cream", 0.008)
+
+
+def sidewalk_cafe(wx, sy, zw):
+    """Two bistro tables with chairs on the sidewalk either side of the door, a boba on one, and a
+    chalkboard sign by the door. Nothing here is green or near white, so no camera can read it as
+    a seat light or the track line."""
+    table_top = mesh(*revolve([(0, 0), (0.33, 0), (0.34, 0.012), (0.34, 0.03), (0.32, 0.04), (0, 0.04)], 28))
+    pedestal = mesh(*revolve([(0, 0), (0.24, 0), (0.24, 0.02), (0.06, 0.06), (0.03, 0.12), (0.025, 0.68),
+                              (0.06, 0.7), (0, 0.7)], 20))
+    seat = mesh(*revolve([(0, 0), (0.19, 0), (0.2, 0.02), (0.19, 0.045), (0, 0.05)], 20))
+    # the chair back: a curved band of the seat's circle, behind the sitter
+    band_v, band_f = [], []
+    for i in range(9):
+        a = math.radians(-60 + 120 * i / 8)
+        band_v += [(0.19 * math.cos(a), 0.19 * math.sin(a), 0.0), (0.19 * math.cos(a), 0.19 * math.sin(a), 0.3)]
+    for i in range(8):
+        band_f += [(2 * i, 2 * i + 2, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 1)]
+    back = mesh(*two_sided(band_v, band_f, lambda c: (c[0], c[1], 0)))
+    cup = mesh(*revolve([(0, 0), (0.033, 0), (0.042, 0.13), (0.044, 0.135), (0, 0.14)], 16))
+
+    def chair(cx, cy, facing_deg):
+        street_mesh(seat, (cx, cy, zw + 0.44), "bistro")
+        f = math.radians(facing_deg)
+        street_mesh(back, (cx, cy, zw + 0.5), "bistro", (0, 0, facing_deg + 180))
+        for k in range(4):                         # splayed legs
+            a = f + math.radians(45 + 90 * k)
+            street_box((cx + 0.13 * math.cos(a), cy + 0.13 * math.sin(a), zw + 0.22), (0.012, 0.012, 0.23), "iron",
+                       (6 * math.sin(a), -6 * math.cos(a), 0))
+
+    x = wx - 0.95                                  # outside the west windows, where the scene camera sees them
+    for y in (-3.6, -1.2):
+        street_mesh(pedestal, (x, y, zw), "iron")
+        street_mesh(table_top, (x, y, zw + 0.7), "marble")
+        chair(x, y - 0.55, 90)                     # each chair faces the table
+        chair(x, y + 0.55, -90)
+    street_mesh(cup, (x + 0.08, -3.55, zw + 0.74), "boba_cup")
+    street_box((x + 0.09, -3.53, zw + 0.92), (0.004, 0.004, 0.06), "mural_rose", (12, 0, 0))   # its straw
+    # the chalkboard A-frame by the door, facing the street
+    for side in (-1, 1):
+        street_box((1.25, sy - 0.45 + side * 0.11, zw + 0.42), (0.27, 0.012, 0.42), "wood_frame", (side * 14, 0, 0))
+    street_box((1.25, sy - 0.45 - 0.125, zw + 0.45), (0.22, 0.004, 0.32), "chalkboard", (-14, 0, 0))
+    for k, (half, dz) in enumerate(((0.15, 0.2), (0.1, 0.08), (0.13, -0.03), (0.07, -0.14))):
+        street_box((1.25 - 0.15 + half, sy - 0.45 - 0.13 - 0.03 * 0.25 * (dz + 0.2), zw + 0.45 + dz * math.cos(math.radians(14))),
+                   (half, 0.003, 0.018), "chalk_pink" if k == 0 else "chalk", (-14, 0, 0))
+
+
+def taxi(x, y):
+    """A yellow cab at the kerb, nose to the north: a shaped body, a tinted glasshouse with a yellow
+    roof and pillars, a roof sign, and tyres with hubcaps."""
+
+    def section(yy, half_w, z0, z1, r):
+        """A cross-section of the body at length yy: a rectangle with its four corners cut by r."""
+        return [(half_w, yy, z0 + r), (half_w - r, yy, z0), (-half_w + r, yy, z0), (-half_w, yy, z0 + r),
+                (-half_w, yy, z1 - r), (-half_w + r, yy, z1), (half_w - r, yy, z1), (half_w, yy, z1 - r)]
+
+    # the body, nose (+y) to tail: sloping hood, flat flanks, a short trunk
+    body = [section(-2.3, 0.82, 0.3, 0.74, 0.12), section(-2.18, 0.89, 0.22, 0.82, 0.14),
+            section(-1.4, 0.9, 0.2, 0.86, 0.12), section(1.0, 0.9, 0.2, 0.86, 0.12),
+            section(1.7, 0.9, 0.2, 0.8, 0.12), section(2.2, 0.88, 0.23, 0.7, 0.14), section(2.32, 0.8, 0.3, 0.62, 0.12)]
+    street_mesh(mesh(*loft(body)), (x, y, 0), "taxi")
+    # the glasshouse: raked windscreen and rear window, narrower at the top
+    glass = []
+    for yy, top in ((-1.55, 0.88), (-1.05, 1.42), (0.3, 1.44), (0.95, 0.88)):
+        k = (top - 0.86) / 0.58
+        glass.append([(0.84, yy, 0.86), (-0.84, yy, 0.86), (-0.84 + 0.16 * k, yy, top), (0.84 - 0.16 * k, yy, top)])
+    street_mesh(mesh(*loft(glass)), (x, y, 0), "win_dark")
+    street_mesh(mesh(*loft([[(0.7, yy, 1.43), (-0.7, yy, 1.43), (-0.66, yy, 1.47), (0.66, yy, 1.47)] for yy in (-1.08, 0.32)])),
+                (x, y, 0), "taxi")
+    for side in (-1, 1):
+        street_box((x + side * 0.77, y - 0.36, 1.15), (0.02, 0.05, 0.28), "taxi")      # the pillar between the doors
+    street_box((x, y - 0.35, 1.56), (0.32, 0.1, 0.09), "lamp_head")                      # roof sign
+    street_box((x, y - 0.35, 1.48), (0.34, 0.12, 0.012), "iron")
+    tyre = mesh(*revolve([(0, -0.1), (0.2, -0.1), (0.23, -0.12), (0.3, -0.12), (0.34, -0.08), (0.34, 0.08),
+                          (0.3, 0.12), (0.23, 0.12), (0.2, 0.1), (0, 0.1)], 20))
+    hub = mesh(*revolve([(0, 0), (0.17, 0), (0.15, 0.02), (0, 0.03)], 16))
+    for end, wy in ((-1, -1.45), (1, 1.4)):
+        for side in (-1, 1):
+            street_mesh(tyre, (x + side * 0.8, y + wy, 0.34), "rubber", (0, 90, 0))
+            street_mesh(hub, (x + side * 0.92, y + wy, 0.34), "chrome", (0, 90 * side, 0))
+            street_box((x + side * 0.6, y + end * 2.27, 0.56), (0.14, 0.04, 0.05), "lamp_head" if end > 0 else "tail_light")
+        street_box((x, y + end * 2.33, 0.36), (0.8, 0.04, 0.07), "chrome")                # bumpers
+    for side in (-1, 1):
+        street_box((x + side * 0.905, y - 0.2, 0.6), (0.004, 1.1, 0.06), "checker")        # the checker band
+
+
 def main() -> None:
     header()
     track()
@@ -393,11 +1047,18 @@ def main() -> None:
             stool(t, seat)
     for t, seat in L.ALL_SEATS:
         puck(t, seat)
+    sign()
     for r in L.ROBOTS:
+        cone(r)
         tray(r)
         for i in range(L.CUPS_PER_ROBOT):
             cup(r, i)
+    streetscape()
     w('  </worldbody>')
+    w('  <asset>')
+    for line in STREET_ASSETS + tuple(MESH_ASSETS):
+        w(line)
+    w('  </asset>')
     w('</mujoco>')
     path = ROOT / "assets" / "servo_cafe.xml"
     path.parent.mkdir(exist_ok=True)

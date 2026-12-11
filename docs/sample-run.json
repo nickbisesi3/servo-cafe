@@ -1,0 +1,143 @@
+{
+ "passed": true,
+ "summary": "PASS: waiter a served 2/2 at table a4; waiter b served 2/2 at table b4",
+ "metrics": {
+  "max_cup_tilt_deg": 0.9,
+  "guests_served": 4.0,
+  "run_time_s": 318.78,
+  "max_tray_tilt_deg": 1.8,
+  "rush": false,
+  "guests_total": 4.0,
+  "waited_for_aisle_s": 10.8,
+  "waiters": {
+   "b": {
+    "dwell_s": 6.9,
+    "final": {
+     "tray_tilt_deg": 0.0,
+     "cups_on_tray": 2.0,
+     "tray_off_target_m": 0.008,
+     "boba_spilled": 0.0
+    },
+    "seen_table": "b4",
+    "max_tray_tilt_deg": 1.7779213550940098,
+    "error": 0,
+    "aisle_blocked_at_y": -1.4,
+    "max_cup_tilt_deg": 0.9,
+    "table": "b4",
+    "cups": 2.0,
+    "tray_balanced": [
+     {
+      "after_deg": 1.11,
+      "before_deg": 1.24
+     },
+     {
+      "after_deg": 1.21,
+      "before_deg": 1.02
+     }
+    ],
+    "guests": [
+     "far",
+     "south"
+    ],
+    "delivered": {
+     "north": {
+      "ok": false,
+      "cups": 0.0
+     },
+     "far": {
+      "ok": true,
+      "cups": 1.0,
+      "tilt_deg": 0.0,
+      "boba": 5.0
+     },
+     "south": {
+      "ok": true,
+      "cups": 1.0,
+      "tilt_deg": 0.0,
+      "boba": 5.0
+     }
+    },
+    "waited_for_aisle_s": 5.2,
+    "seen_guests": [
+     "far",
+     "south"
+    ]
+   },
+   "a": {
+    "max_cup_tilt_deg": 0.8,
+    "final": {
+     "cups_on_tray": 2.0,
+     "tray_tilt_deg": 0.0,
+     "tray_off_target_m": 0.007,
+     "boba_spilled": 0.0
+    },
+    "aisle_blocked_at_y": -1.4,
+    "max_tray_tilt_deg": 1.2175553795339413,
+    "delivered": {
+     "north": {
+      "ok": true,
+      "cups": 1.0,
+      "tilt_deg": 0.0,
+      "boba": 5.0
+     },
+     "far": {
+      "ok": true,
+      "cups": 1.0,
+      "tilt_deg": 0.0,
+      "boba": 5.0
+     },
+     "south": {
+      "ok": false,
+      "cups": 0.0
+     }
+    },
+    "waited_for_aisle_s": 5.6,
+    "dwell_s": 6.6,
+    "table": "a4",
+    "cups": 2.0,
+    "tray_balanced": [
+     {
+      "after_deg": 1.13,
+      "before_deg": 1.26
+     },
+     {
+      "after_deg": 0.4,
+      "before_deg": 1.01
+     }
+    ],
+    "guests": [
+     "far",
+     "north"
+    ],
+    "error": 0,
+    "seen_table": "a4",
+    "seen_guests": [
+     "far",
+     "north"
+    ]
+   }
+  },
+  "checks": {
+   "b": {
+    "no_boba_spilled": true,
+    "order_read_correctly": true,
+    "every_guest_served": true,
+    "no_drink_at_an_empty_seat": true,
+    "table_cleared_to_dish_return": true,
+    "tray_stayed_level": true
+   },
+   "a": {
+    "no_boba_spilled": true,
+    "order_read_correctly": true,
+    "every_guest_served": true,
+    "no_drink_at_an_empty_seat": true,
+    "table_cleared_to_dish_return": true,
+    "tray_stayed_level": true
+   }
+  },
+  "seed": 0.0,
+  "service_time_s": 238.0,
+  "sim_speed": 0.76,
+  "boba_spilled": 0.0
+ }
+}

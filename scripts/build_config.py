@@ -27,6 +27,7 @@ MODULE = "hackathons:servo-cafe"
 ASSETS_PACKAGE = "servo-cafe-assets"
 HACKATHONS_ORG = "6d6c7293-bc67-43e4-9c8b-31c76aac27d3"
 WORLD = "sim-world"
+HEAD_CAM_FORWARD = L.HEAD_CAM_FORWARD
 KEEP_SIM_RUNNING = "7cd2adb4-38a7-431b-a511-70176b5d9ede"
 
 
@@ -62,6 +63,11 @@ def robot(r: str) -> list:
         limb(f"head-{r}", "tiago_head", torso),
         gripper(f"left-gripper-{r}", f"left-arm-{r}"),
         gripper(f"right-gripper-{r}", f"right-arm-{r}"),
+        # the waiter's own camera: rides its head, looking along the head's forward axis
+        {"name": f"head-cam-{r}", "api": "rdk:component:camera", "model": "viam-labs:mujoco-sim:camera",
+         "frame": {"parent": f"head-{r}", "translation": {"x": 0, "y": 0, "z": mm(HEAD_CAM_FORWARD)}},
+         "attributes": {"world": WORLD, "width": L.HEAD_CAM.width, "height": L.HEAD_CAM.height,
+                        "fov_deg": L.HEAD_CAM.fov_deg, "near_m": 0.02}},
     ]
 
 
@@ -106,8 +112,14 @@ def build(local: bool, mujoco_sim: str, with_module: bool = True, org_id: str = 
         ]
     components = [
         {"name": WORLD, "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:world",
-         "attributes": {"lighting": {"headlight": 0.3, "skybox": [[0.10, 0.14, 0.24], [0.03, 0.04, 0.07]],
-                                     "shadow_size": 4096}}},
+         # daytime: a blue sky (top, bottom; the horizon is halfway between). The sun and the sky's
+         # fill light are in the scene file; the camera's own headlight is kept low so that the light
+         # on the seats stays within what the overhead camera's seat reading allows (see build_scene.py)
+         "attributes": {"lighting": {"headlight": 0.2, "skybox": [[0.20, 0.46, 0.92], [0.74, 0.87, 1.0]],
+                                     "shadow_size": 1024, "antialias": 2},
+                        # 4 ms physics steps (the default is 2 ms): the cloud simulator is limited by
+                        # its processor, so half as many steps runs the cafe about twice as fast
+                        "physics_dt": 0.004}},
         {"name": "cafe", "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:scene",
          "frame": {"parent": "world"}, "attributes": {"world": WORLD, "mjcf": scene_path}},
     ]
@@ -118,7 +130,7 @@ def build(local: bool, mujoco_sim: str, with_module: bool = True, org_id: str = 
         # looks straight down: image up is north (+Y), image right is east (+X)
         camera("overhead-cam", cam.position, None, cam.width, cam.height, cam.fov_deg,
                orientation={"type": "ov_degrees", "value": {"x": 0, "y": 0, "z": -1, "th": 180}}),
-        camera("scene-cam", (-6.4, -8.4, 5.2), (0.0, -0.4, 0.3), 1280, 720, 55),
+        camera("scene-cam", (0.0, -10.6, 10.0), (0.0, -0.2, 0.0), 1280, 720, 47),   # from the street, over the sign
         camera("aisle-cam-a", (-1.5, -5.6, 2.0), (-1.9, 0.6, 0.6), 1280, 720, 70),
         camera("aisle-cam-b", (1.5, -5.6, 2.0), (1.9, 0.6, 0.6), 1280, 720, 70),
     ]

@@ -71,7 +71,11 @@ TRAY_Y = GRIP_Y - GRIP_SITE_OFFSET   # tray centre ahead of the base centre
 # a guest's coaster, in the docked robot's base frame: to its left, to its right, and past the tray
 COASTER_LEFT = (-0.37, 0.64)
 COASTER_RIGHT = (0.37, 0.64)
-COASTER_FAR = (0.0, TRAY_Y + TRAY_R + 0.055)
+COASTER_FAR = (0.0, TRAY_Y + TRAY_R + 0.065)
+# The far guest's drink goes on a small raised stand. Reaching over the tray, the waiter's forearm
+# can't come down to table height without resting on the tray's handle; the stand keeps it clear.
+FAR_STAND_H = 0.06
+FAR_STAND_R = 0.05
 COASTER_R = 0.06           # a served cup's centre must be this close to the coaster's
 
 ROBOTS = ("a", "b")
@@ -165,6 +169,11 @@ def coaster_center(table: str, seat: str) -> Tuple[float, float]:
     return base_to_world(dock, *(COASTER_RIGHT if on_right else COASTER_LEFT))
 
 
+def coaster_z(seat: str) -> float:
+    """Height of the surface a seat's drink stands on."""
+    return SURFACE_Z + (FAR_STAND_H if seat == "far" else 0.0)
+
+
 def tray_spot(dock: Tuple[float, float, float]) -> Tuple[float, float]:
     """Where a tray rests (world x, y) when a robot docked at `dock` sets it down."""
     return base_to_world(dock, 0.0, TRAY_Y)
@@ -211,6 +220,15 @@ def puck_name(table: str, seat: str) -> str:
     return f"light_{table}_{seat}"
 
 
+def cone_name(robot: str) -> str:
+    return f"cone_{robot}"
+
+
+def cone_park(robot: str) -> Tuple[float, float]:
+    """Where a waiter's wet-floor cone waits when it isn't blocking the aisle: by the north wall."""
+    return side_sign(robot) * 2.3, max(TABLE_YS) + SEAT_OFFSET_SIDE + SEAT_SIZE / 2 + WALKWAY_Y - 0.75
+
+
 def cup_rack(robot: str, i: int) -> Tuple[float, float]:
     """Where cup i waits on the pickup counter, beside the tray."""
     s = side_sign(robot)
@@ -234,6 +252,8 @@ class Camera:
     height: int
 
 
+HEAD_CAM_FORWARD = 0.03     # the head camera sits this far in front of the head's camera mount (m)
+HEAD_CAM = Camera(position=(0.0, 0.0, 0.0), fov_deg=70.0, width=640, height=480)   # rides each waiter's head
 OVERHEAD = Camera(position=(0.0, 0.0, 7.0), fov_deg=80.0, width=1280, height=960)
 
 

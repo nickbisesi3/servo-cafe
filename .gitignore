@@ -12,6 +12,10 @@ build/
 dist/
 *.spec
 
+# Web dashboard (web/): dependencies and the upload archive
+node_modules/
+module.tar.gz
+
 # Editors and OS
 .vscode/
 .idea/
@@ -39,3 +43,5 @@ viam.json
 # Local development config: holds absolute paths on your computer
 machine-configs/local-dev.json
 run-local.log
+
+.VIAM_RELOAD_ARCHIVE.tar.gz
