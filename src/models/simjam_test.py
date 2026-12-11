@@ -20,7 +20,7 @@ One run, for each TIAGo++ waiter:
 It passes when every guest got exactly one upright, full cup, no boba left a cup,
 the tray stayed level, and everything ended up at the dish return in time.
 
-Extra commands: look, seat, layout (see README).
+Extra commands: look, see, seat, block, unblock, layout (see README).
 """
 
 import asyncio
@@ -73,7 +73,7 @@ def read_config(config: ComponentConfig) -> Tuple[str, str, List[str]]:
 
 
 class SimJamTest(Generic, EasyResource):
-    # The middle part is your module's name. scripts/rename.py sets it here, in meta.json and in the machine configs.
+    # The middle part is the module's name; it matches meta.json and the machine configs.
     MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "servo-cafe"), "simjam-test")
 
     world: GenericComponent

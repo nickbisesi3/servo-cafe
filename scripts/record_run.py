@@ -314,7 +314,7 @@ async def record(args) -> Tuple[List[Frame], Optional[str], Optional[bool]]:
                 command["block_s"] = args.block_s
             print(f"run ... (about four minutes; filming {args.camera})")
             started = time.monotonic()
-            run = asyncio.create_task(test.do_command(command, timeout=600))
+            run = asyncio.create_task(test.do_command(command, timeout=1800))
             tasks = [asyncio.create_task(film(camera, frames, live, started, args.fps_capture)),
                      asyncio.create_task(watch(test, live))]
             try:

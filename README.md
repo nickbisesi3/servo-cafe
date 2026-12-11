@@ -11,30 +11,37 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 
 ![Overhead camera view of the cafe](docs/overhead.jpg)
 
+![The Servo Cafe sign](docs/sign.jpg)
+
 ## The cafe
 
 | Thing | Details |
 | --- | --- |
 | Track | H shaped. Waiter `a` works the west leg, waiter `b` the east leg. |
 | Tables | Eight, four along the outside of each leg (`a1`-`a4`, `b1`-`b4`, north to south), three seats each (`north`, `far`, `south`), with walkways between them and a front door in the south wall. The far seat's drink goes on a small raised stand. |
-| Kitchens | In the middle of the H. Trays are picked up at the clean pass (north, green) and returned to the dish pit (south, amber). |
+| Kitchens | In the middle of the H. Trays are picked up at the pass (north, green) and brought back to the dish return (south, amber). |
 | Seat lights | Off: empty. Green: a guest is waiting for a drink. Amber: finished, please clear. |
 | Tray | Round, with a handle on each side. The waiter pinches both handles and lifts with its torso, so the tray stays level. |
 | Drinks | Up to three open cups per tray, five loose boba in each. Tilt or jolt a cup and they fall out. |
 | Cameras | `overhead-cam` (reads the seat lights), `head-cam-a` and `head-cam-b` (ride the waiters' heads; used to check the aisle is clear), `scene-cam` (watch this one), `aisle-cam-a`, `aisle-cam-b`. |
 | Wet-floor cones | One per waiter, parked by the north wall. A test can stand one on the track to block the aisle. |
+| Sign | A marquee over the front door, facing the street: "SERVO CAFE" in art deco letters. |
 
 ## Run it
 
 For someone with a Viam account and nothing else.
 
 1. Create a machine in the [Viam app](https://app.viam.com).
-2. CONFIGURE tab, JSON view: paste [`machine-configs/mujoco.json`](machine-configs/mujoco.json). Save.
+2. CONFIGURE tab, JSON view: paste [`machine-configs/mujoco.json`](machine-configs/mujoco.json). Save. (Machine not in the `hackathons` org? Do the part below the steps first.)
 3. On the machine's page choose **Simulate**, then **Start simulation**. Viam runs `viam-server` and MuJoCo in the cloud for you (billed by the minute after your org's credit).
 4. Wait about two minutes. The machine turns **Online**, and LOGS shows `simjam-test` constructed with no errors. The first start downloads the two modules and the scene file.
 5. CONTROL tab: open `scene-cam` to watch.
 
-The scene file is a Viam file package in the `hackathons` org. In another org, upload it to yours and build the config for it:
+**Machine not in the `hackathons` org?** Do this before step 2. The scene file is a Viam file package in the `hackathons` org, and a machine in another org may not be allowed to download it. If it cannot, the scene never loads. Uploading your own copy always works. You need `git`, Python 3.10 or newer and the Viam CLI, logged in with `viam login`. Your org id is on your organization's settings page in the Viam app, or run `viam organizations list`.
+
+```bash
+git clone https://github.com/nickbisesi3/servo-cafe.git && cd servo-cafe
+```
 
 ```bash
 tar -czf servo-cafe-assets.tar.gz -C assets servo_cafe.xml
@@ -48,9 +55,19 @@ viam packages upload --path servo-cafe-assets.tar.gz --org-id <your org id> --na
 ./setup.sh && venv/bin/python scripts/build_config.py --org-id <your org id>
 ```
 
+The last command rewrites `machine-configs/mujoco.json` to use your copy of the scene file. Paste that file in step 2.
+
 ### On a laptop instead
 
-Needs `viam-server` and a checkout of [viam-labs/viam-mujoco-sim](https://github.com/viam-labs/viam-mujoco-sim) built with `make run.sh` (macOS on Apple silicon and Linux work).
+Needs `git`, `make`, Python 3.10 or newer, [uv](https://docs.astral.sh/uv/) (the simulator module runs with it) and `viam-server` on your PATH. macOS on Apple silicon and Linux work. No Viam account or API key is needed. Clone the two repositories side by side:
+
+```bash
+git clone https://github.com/nickbisesi3/servo-cafe.git
+git clone https://github.com/viam-labs/viam-mujoco-sim.git && make -C viam-mujoco-sim run.sh
+cd servo-cafe
+```
+
+Write the local config and start the server. Leave it running. The first start is slower while uv installs the simulator's dependencies.
 
 ```bash
 ./setup.sh && venv/bin/python scripts/build_config.py --local --mujoco-sim ../viam-mujoco-sim
@@ -60,19 +77,31 @@ Needs `viam-server` and a checkout of [viam-labs/viam-mujoco-sim](https://github
 viam-server -config machine-configs/local-dev.json
 ```
 
+When the log shows `simjam-test` constructed and no errors after it, run the task from a second terminal in the same directory:
+
 ```bash
 venv/bin/python scripts/run_demo.py --local 127.0.0.1:8790
 ```
 
 ## Run the task
 
-Send these to the `simjam-test` service (CONFIGURE tab, the service's DoCommand box), or run [`scripts/run_demo.py`](scripts/run_demo.py), which resets, runs once and prints PASS or FAIL.
+Send these to the `simjam-test` service (CONFIGURE tab, the service's DoCommand box), or run [`scripts/run_demo.py`](scripts/run_demo.py) from a clone of this repository. It resets, runs once, prints each waiter's progress and then PASS or FAIL, and exits 0 or 1:
+
+```bash
+./setup.sh
+export VIAM_ADDRESS=<machine address>     # CONNECT tab of the machine in the Viam app
+export VIAM_API_KEY_ID=<api key id>
+export VIAM_API_KEY=<api key>
+venv/bin/python scripts/run_demo.py
+```
+
+Add `--seed 7` to repeat the same service, or `--rush` to watch it fail.
 
 | Command | Returns |
 | --- | --- |
 | `{"command": "reset"}` | `{"reset": true}`. Stops any run, puts robots, trays, cups and boba back and turns every seat light off. |
-| `{"command": "run"}` | `{"passed": true or false, "summary": "...", "metrics": {...}}` after one service, about four minutes. |
-| `{"command": "status"}` | The last `run` result, or what each waiter is doing while a run is going. |
+| `{"command": "run"}` | `{"passed": true or false, "summary": "...", "metrics": {...}}` after one service: three to four minutes of simulation time (see [Times](#times)). |
+| `{"command": "status"}` | The last `run` result. While a run is going: `{"passed": null, "summary": "running", "running": true, "phase": {"a": "serving the far seat", "b": "carrying the tray to table b2"}, "metrics": {}}`. Before any run: `{"passed": null, "summary": "no run yet", "metrics": {}}`. |
 
 One `run`, for each waiter at the same time:
 
@@ -93,12 +122,18 @@ One `run`, for each waiter at the same time:
 | `tables` | `{"a": "a3"}` | Choose a waiter's table. |
 | `guests` | `{"a": 2}` or `{"a": ["north", "far"]}` | How many guests, or which seats. |
 | `rush` | `true` | Drive, spin and move cups at full speed. Expect spills and a FAIL. |
-| `block_s` | `6` | Stand a wet-floor cone on each waiter's track on the way to its table (tables 3 m or more from the pass). It is taken away this many seconds after the waiter stops for it. The waiter has to see it and wait. |
+| `block_s` | `6` | Stand a wet-floor cone on the waiter's track, 3 m from the pass, on its way to the table. Only the far south tables (`a4`, `b4`) are far enough from the pass for this, so send it together with `"tables": {"a": "a4", "b": "b4"}`. At any other table nothing is blocked. The cone is taken away this many seconds after the waiter stops for it. The value is clamped to 0 to 30. The waiter has to see the cone and wait: `metrics.waited_for_aisle_s` is how long it stood still. |
 | `debug` | `true` | Log each cup's height and tilt after every step of a hand-over. |
+
+A run with a cone in each aisle:
+
+```json
+{"command": "run", "seed": 7, "block_s": 6, "tables": {"a": "a4", "b": "b4"}}
+```
 
 ### How it decides pass or fail
 
-Every check is measured from the physics, per waiter, and listed under `metrics.checks`:
+Every check is measured from the physics, per waiter, and listed under `metrics.checks.<waiter>`, for example `metrics.checks.a.tray_stayed_level`:
 
 | Check | Passes when |
 | --- | --- |
@@ -107,17 +142,50 @@ Every check is measured from the physics, per waiter, and listed under `metrics.
 | `no_drink_at_an_empty_seat` | No cup stands on the coaster of an empty seat. |
 | `no_boba_spilled` | At the end, every boba is still inside its cup. |
 | `tray_stayed_level` | The tray never tilted more than 8 degrees while carried. |
-| `table_cleared_to_dish_return` | The tray is on the dish return pad (within 6 cm) with every cup standing on it. |
+| `table_cleared_to_dish_return` | The tray is at the dish return (within 6 cm of its spot) with every cup standing on it. |
 
-The run also fails if it takes longer than `time_limit_s` (420 by default). `metrics` adds the service time, guests served, boba spilled, the most the trays tilted, the time spent waiting for a blocked aisle, and each waiter's details.
+The run also fails if the service takes longer than `time_limit_s` (420 simulation seconds by default). `metrics` also holds `seed`, `rush`, `service_time_s`, `sim_speed`, `run_time_s`, `guests_served`, `guests_total`, `boba_spilled`, `max_tray_tilt_deg`, `waited_for_aisle_s`, and `waiters`: for each waiter its `table`, `guests`, what the camera read (`seen_table`, `seen_guests`), `cups`, the per-seat `delivered` report, `dwell_s`, `max_tray_tilt_deg`, `waited_for_aisle_s`, `aisle_blocked_at_y` (only when a cone was placed), `error`, and a `final` report (`tray_off_target_m`, `tray_tilt_deg`, `cups_on_tray`, `boba_spilled`). If a run is stopped or cannot start, `metrics` holds only `run_time_s`.
 
-Other commands: `{"command": "look"}` returns what the overhead camera reads right now, and `{"command": "seat", "table": "a1", "seat": "north", "state": "waiting"}` (or `"done"`, `"empty"`) switches a seat light by hand. `{"command": "see", "robot": "a"}` returns how far ahead waiter a's head camera sees its track clear. `{"command": "block", "robot": "a", "y": -1.0}` stands a cone on its track at that y (metres), and `{"command": "unblock"}` puts the cones away.
+### Times
+
+All waits and time measurements in a run are in simulation seconds, read from the simulator: how long guests drink, `block_s`, the 45 second wait for a blocked aisle and `time_limit_s`. A run behaves the same however fast the simulator runs.
+
+| Metric | Unit |
+| --- | --- |
+| `metrics.service_time_s` | Simulation seconds, from the order being read to the last waiter finishing. |
+| `metrics.run_time_s` | Wall-clock seconds for the whole `run` command. |
+| `metrics.sim_speed` | Simulation seconds per wall second. 1.0 is real time. |
+
+### Other commands
+
+`{"command": "look"}` returns what the overhead camera reads right now, and `{"command": "seat", "table": "a1", "seat": "north", "state": "waiting"}` (or `"done"`, `"empty"`) switches a seat light by hand. `{"command": "block", "robot": "a", "y": -1.0}` stands waiter a's cone on its track at that y (metres; the track runs from y = -4.9 to 4.9), and `{"command": "unblock"}` puts the cones away. `{"command": "see", "robot": "a"}` returns `clear_m`, how far ahead waiter a's head camera sees its track line unbroken, up to `want_m` (6 by default). It only means something while the waiter faces along its track, as it does when carrying a tray. At rest the waiter faces the kitchen. `{"command": "layout"}` returns the world x, y of every table, seat, tray pickup spot and dish return spot.
+
+### Record a run
+
+[`scripts/record_run.py`](scripts/record_run.py) resets, runs once and films `scene-cam` while it does. It captions each frame with a clock and what each waiter is doing, holds the PASS or FAIL line for the last three seconds, and writes `docs/servo-cafe-run.mp4`. It exits 0 or 1, like `run_demo.py`. It needs `ffmpeg` on your PATH (or `venv/bin/pip install imageio-ffmpeg`) and the same three environment variables, or `--local`.
+
+```bash
+venv/bin/python scripts/record_run.py
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--seed 7`, `--rush` | As for `run_demo.py`. |
+| `--block-s 6` | Send `block_s` with the run. A cone only appears for a waiter sent to `a4` or `b4`. `--seed 0` sends both waiters there. |
+| `--camera aisle-cam-a` | Film another camera. The default is `scene-cam`. |
+| `--target-seconds 60` | How long the video lasts. The film is sped up or slowed down to fit, and kept between 30 and 90 seconds. |
+| `--out <file.mp4>` | Write the video somewhere else. |
+| `--no-run --seconds 20` | Only film the camera: no reset, no run. |
+| `--local 127.0.0.1:8790` | A `viam-server` on this computer, no API key. |
+
+The script waits up to 30 minutes of wall time for the run. See the note on slow cloud simulations below.
 
 ## What can go wrong
 
-- **A failed check is a result, not a crash.** The summary names the checks that failed, for example `FAIL: waiter a served 1/2 at table a3 (no boba spilled)`.
+- **A failed check is a result, not a crash.** The summary lists, in brackets after each waiter, the names of the checks that did not pass. For example `FAIL: waiter a served 2/3 at table a4 (every guest served; no boba spilled); waiter b served 3/3 at table b2` means waiter a failed the checks `every_guest_served` and `no_boba_spilled` (so boba did spill), and waiter b passed everything. If a waiter hit an error, such as an arm that could not reach, the error text comes first inside the brackets.
 - **`rush` fails on purpose.** It is there to show the test can fail.
-- **A run after a config save starts from a fresh world.** Saving the machine config restarts the simulation. Send `reset` before `run` if in doubt; `run` always resets first.
+- **A cloud run can take much longer than its simulation time.** With camera streams open, a cloud simulation can run at about a third of real time, so a run of about 3.5 simulated minutes can take 10 minutes of wall time. The result is the same, because the task counts simulation time. Close the camera streams you are not watching to speed it up. `metrics.sim_speed` shows how fast it ran.
+- **Saving the machine config restarts the simulation.** Wait until the machine is **Online** again before sending `run`. You do not need `reset` first: `run` always resets the cafe before it starts.
 - **`a run is already going`.** Send `reset` to stop it.
 - **A cloud simulation stops after 60 idle minutes.** The config includes Viam's public `keep-sim-running` fragment to prevent that. If it stopped anyway, start it again from the machine's page.
 - **Seat lights read wrong.** The overhead camera needs its default pose: the reading projects each seat into the image. If you move the camera, update `OVERHEAD` in [`src/servo_cafe/layout.py`](src/servo_cafe/layout.py) and rebuild the config.
@@ -133,20 +201,22 @@ Other commands: `{"command": "look"}` returns what the overhead camera reads rig
 | [`scripts/build_config.py`](scripts/build_config.py) | Writes the machine configs in [`machine-configs/`](machine-configs). |
 | [`src/servo_cafe/kin.py`](src/servo_cafe/kin.py) | Forward and inverse kinematics for the arms, from the kinematics the arm components report. |
 | [`src/servo_cafe/robot.py`](src/servo_cafe/robot.py) | One waiter: driving, looking ahead with its head camera, tray handling, cup handling. |
-| [`src/servo_cafe/cafe.py`](src/servo_cafe/cafe.py) | Seat lights, the overhead camera's reading of them, the kitchen. |
+| [`src/servo_cafe/cafe.py`](src/servo_cafe/cafe.py) | Seat lights, the overhead camera's reading of them, the kitchen, the simulation clock. |
 | [`src/models/simjam_test.py`](src/models/simjam_test.py) | The `simjam-test` service: `reset`, `run`, `status` and the checks. |
+| [`scripts/run_demo.py`](scripts/run_demo.py), [`scripts/record_run.py`](scripts/record_run.py) | Run the task from a terminal, and record it as a video. |
 
-Three ideas other Viam builders can reuse:
+Four ideas other Viam builders can reuse:
 
 - **Two-arm carrying without a motion planner.** Both grippers hold a fixed pose and the torso lift does the lifting, so the tray cannot tilt. Cups are handled the same way: the arm only slides level, with the gripper pointing forward, and the torso lowers and raises it.
 - **Line-of-sight navigation check with one camera.** The waiter knows where its track line should appear in its head camera's image (from the head's kinematics and the camera's field of view). It samples the image along that line; where the glowing line is missing, something is standing on the track, and the distance to it falls out of the same projection. No depth, no model, about 60 lines in `robot.py` (`clear_ahead`).
 - **Seat lights as free bodies.** Each light is a two-coloured puck that the task moves with the world's `set_prop_pose`: hidden inside the stool, green side up, or amber side up. A camera sees real pixels change, with no custom rendering.
+- **Physics waits counted in simulation time.** `SimClock` in `cafe.py` reads simulation time from the world's `status` command. Every wait that is about physics (a gripper closing, a cup settling, guests drinking) is counted on it, so behaviour does not depend on how fast the simulator runs.
 
-`simjam-test` attributes (all optional): `world` (`sim-world`), `overhead_camera` (`overhead-cam`), `robots` (`["a", "b"]`), `seconds_per_guest` (5), `time_limit_s` (420).
+`simjam-test` attributes (all optional): `world` (`sim-world`), `overhead_camera` (`overhead-cam`), `robots` (`["a", "b"]`), `seconds_per_guest` (5), `time_limit_s` (420). Both times are simulation seconds.
 
 ## Assets
 
-- The cafe (track, walls, kitchens, tables, stools, trays, cups, boba, seat lights, cones) is generated from boxes and cylinders by `scripts/build_scene.py`. No meshes. Apache-2.0, like the rest of this repository. It is in the repository as `assets/servo_cafe.xml` and in the Viam registry as the file package `servo-cafe-assets` (hackathons org).
+- The cafe (track, walls, kitchens, tables, stools, trays, cups, boba, seat lights, cones, sign) is generated from boxes and cylinders by `scripts/build_scene.py`. No meshes. Apache-2.0, like the rest of this repository. It is in the repository as `assets/servo_cafe.xml` and in the Viam registry as the file package `servo-cafe-assets` (hackathons org).
 - The TIAGo++ robot model ships with the [`viam-labs:mujoco-sim`](https://app.viam.com/module/viam-labs/mujoco-sim) module (PAL Robotics TIAGo++ from MuJoCo Menagerie, Apache-2.0).
 
 ## Develop
@@ -154,8 +224,8 @@ Three ideas other Viam builders can reuse:
 | Do | Command, from this directory |
 | --- | --- |
 | Set up | `./setup.sh` |
-| Change the layout | Edit `src/servo_cafe/layout.py`, then `venv/bin/python scripts/build_scene.py` and `venv/bin/python scripts/build_config.py` |
-| Publish the scene file | `viam packages upload` as shown above, with a new `--version` |
+| Change the layout | Edit `src/servo_cafe/layout.py`, then `venv/bin/python scripts/build_scene.py && venv/bin/python scripts/build_config.py`. For the laptop config, run `build_config.py` again with `--local --mujoco-sim ../viam-mujoco-sim`. For cloud machines also publish the scene file and a module version (next two rows), because both are built from `layout.py`, then paste the new `machine-configs/mujoco.json` into the machine. |
+| Publish the scene file | `viam packages upload` as shown above, with a new `--version`. The copy in the `hackathons` org is at 0.0.6, so its next version is 0.0.7. |
 | Publish a module version | `viam module build start --version <next version> --from-source --wait` |
 | Hot reload onto one machine | `viam module reload --part-id <part id>` |
 | Build locally | `./setup.sh && ./build.sh` |
