@@ -113,7 +113,7 @@ def build(local: bool, mujoco_sim: str, with_module: bool = True, org_id: str = 
     components = [
         {"name": WORLD, "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:world",
          "attributes": {"lighting": {"headlight": 0.3, "skybox": [[0.10, 0.14, 0.24], [0.03, 0.04, 0.07]],
-                                     "shadow_size": 4096}}},
+                                     "shadow_size": 1024, "antialias": 2}}},
         {"name": "cafe", "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:scene",
          "frame": {"parent": "world"}, "attributes": {"world": WORLD, "mjcf": scene_path}},
     ]

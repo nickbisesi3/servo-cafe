@@ -45,7 +45,7 @@ from viam.services.generic import Generic
 from viam.utils import ValueTypes, struct_to_dict
 
 from servo_cafe import layout as L
-from servo_cafe.cafe import DONE, EMPTY, WAITING, Overhead, Props, seat_slot, slot_side, tilt_deg, yaw_deg
+from servo_cafe.cafe import DONE, EMPTY, WAITING, Overhead, Props, SimClock, seat_slot, slot_side, tilt_deg, yaw_deg
 from servo_cafe.robot import Waiter
 
 LOGGER = getLogger(__name__)
@@ -109,6 +109,7 @@ class SimJamTest(Generic, EasyResource):
         self.time_limit_s = float(attrs.get("time_limit_s", 420))
         self.world = dependencies[GenericComponent.get_resource_name(world)]
         self.props = Props(self.world)
+        self.clock = SimClock(self.world)
         self.overhead = Overhead(dependencies[Camera.get_resource_name(camera)])
         self.waiters = {}
         for r in robots:
@@ -124,6 +125,7 @@ class SimJamTest(Generic, EasyResource):
                 LOGGER,
                 head=dependencies[Arm.get_resource_name(n["head"])],
                 head_cam=dependencies[Camera.get_resource_name(n["head_cam"])],
+                clock=self.clock,
             )
         self.phase = {}
         self.dirty = True
@@ -141,10 +143,10 @@ class SimJamTest(Generic, EasyResource):
         for w in self.waiters.values():
             await w.stop()
         await self.world.do_command({"command": "reset"})
-        await asyncio.sleep(1.0)
+        await self.clock.sleep(1.0)
         for w in self.waiters.values():
             await w.grip(["left", "right"], close=False, wait=0.0)
-        await asyncio.sleep(1.0)
+        await self.clock.sleep(1.0)
         self.phase = {}
         self.dirty = False
         return {"reset": True}
@@ -184,6 +186,7 @@ class SimJamTest(Generic, EasyResource):
                      "seen_table": order and order["table"], "seen_guests": sorted(order["seats"]) if order else [],
                      "delivered": {}, "error": None, "max_tray_tilt_deg": 0.0}
         drive, spin, cup_step = (381, 90, 0.03) if rush else (230, 40, 0.008)
+        clearing: Optional[asyncio.Task] = None
         try:
             if not order:
                 raise RuntimeError("the overhead camera saw no waiting guests on this side")
@@ -196,7 +199,7 @@ class SimJamTest(Generic, EasyResource):
             self._note(robot, f"kitchen loads {len(slots)} cup(s) for table {table}")
             for slot in slots:
                 await self.props.load_cup(robot, cup_of[slot], slot)
-            await asyncio.sleep(1.0)
+            await self.clock.sleep(1.0)
 
             self._note(robot, "picking up the tray")
             await w.prepare()
@@ -209,7 +212,6 @@ class SimJamTest(Generic, EasyResource):
                 self._note(robot, f"aisle blocked {seen:.1f} m ahead: waiting")
                 seen_blocked.set()
             w.on_blocked = blocked
-            clearing = None
             if block_s:
                 blocked_at = self._block_spot(robot, table)
                 if blocked_at is not None:
@@ -219,12 +221,13 @@ class SimJamTest(Generic, EasyResource):
                     async def clear_later():
                         # someone moves the cone `block_s` seconds after the waiter stops for it
                         try:
-                            await asyncio.wait_for(seen_blocked.wait(), 60)
-                            await asyncio.sleep(block_s)
+                            await asyncio.wait_for(seen_blocked.wait(), 240)
+                            await self.clock.sleep(block_s)
+                        except asyncio.TimeoutError:
+                            pass        # the waiter never stopped for it: take it away anyway
                         finally:
                             await self._park_cone(robot)
                     clearing = asyncio.create_task(clear_later())
-                    rec["_clearing"] = clearing
 
             self._note(robot, f"carrying the tray to table {table}")
             await self._carry(robot, L.dock_pose(robot, L.table_y(table), True, advanced=False), rec, drive, spin)
@@ -241,27 +244,27 @@ class SimJamTest(Generic, EasyResource):
                     probe=self._cup_probe(robot, cup_of[slot], seat) if debug else None)
                 if not held:
                     LOGGER.warning(f"waiter {robot}: no firm hold on the cup for the {seat} seat")
-            await asyncio.sleep(1.5)     # let the drinks settle before judging them
+            await self.clock.sleep(1.5)     # let the drinks settle before judging them
             rec["delivered"] = await self._delivery_report(robot, truth, len(slots))
-            rec["served_at"] = time.monotonic()
+            rec["served_at"] = await self.clock.now()
 
             # the guests drink: 5 s each, then their lights turn amber
             self._note(robot, f"guests at {truth['table']} are drinking")
             async def guests_finish():
-                await asyncio.sleep(self.seconds_per_guest * len(truth["seats"]))
+                await self.clock.sleep(self.seconds_per_guest * len(truth["seats"]))
                 for s in truth["seats"]:
                     await self.props.set_seat(truth["table"], s, DONE)
             finishing = asyncio.create_task(guests_finish())
-            deadline = time.monotonic() + self.seconds_per_guest * 3 + 20
+            deadline = await self.clock.now() + self.seconds_per_guest * 3 + 20
             while True:
                 seen = (await self.overhead.tables()).get(table, {})
                 if set(seen.get(DONE, [])) >= set(seats):
                     break
-                if time.monotonic() > deadline:
+                if await self.clock.now() > deadline:
                     raise RuntimeError(f"table {table} never signalled it was finished")
-                await asyncio.sleep(1.0)
+                await self.clock.sleep(1.0)
             await finishing
-            rec["dwell_s"] = round(time.monotonic() - rec["served_at"], 1)
+            rec["dwell_s"] = round(await self.clock.now() - rec["served_at"], 1)
 
             for slot in reversed(slots):
                 seat = seat_of[slot]
@@ -289,6 +292,10 @@ class SimJamTest(Generic, EasyResource):
             rec["error"] = f"{type(e).__name__}: {e}"
             self._note(robot, f"failed: {e}")
             await w.stop()
+        finally:
+            w.on_blocked = None
+            if clearing is not None and not clearing.done():
+                clearing.cancel()       # its own finally puts the cone away
         rec["waited_for_aisle_s"] = round(w.waited_s, 1)
         rec["final"] = await self._final_report(robot, rec.get("cups", 0))
         return rec
@@ -370,7 +377,7 @@ class SimJamTest(Generic, EasyResource):
         seed = int(command.get("seed", random.randrange(1_000_000)))
         rng = random.Random(seed)
         rush = bool(command.get("rush", False))
-        block_s = float(command.get("block_s", 0) or 0)
+        block_s = min(max(float(command.get("block_s", 0) or 0), 0.0), 30.0)
         debug = bool(command.get("debug", False))
         robots = [str(r) for r in (command.get("robots") or self.waiters.keys())]
         want_tables = dict(command.get("tables") or {})
@@ -398,7 +405,7 @@ class SimJamTest(Generic, EasyResource):
             self._note(r, f"{len(seats)} guest(s) sit down at table {table}")
             for s in seats:
                 await self.props.set_seat(table, s, WAITING)
-        await asyncio.sleep(1.5)
+        await self.clock.sleep(1.5)
 
         # the overhead camera takes the orders
         seen = await self.overhead.tables()
@@ -407,9 +414,10 @@ class SimJamTest(Generic, EasyResource):
             mine = [(t, v[WAITING]) for t, v in seen.items() if L.table_robot(t) == r and v[WAITING]]
             orders[r] = {"table": mine[0][0], "seats": mine[0][1]} if mine else None
 
-        start = time.monotonic()
+        start, wall_start = await self.clock.now(), time.monotonic()
         recs = await asyncio.gather(*(self._serve(r, truths[r], orders[r], rush, block_s, debug) for r in robots))
-        elapsed = time.monotonic() - start
+        elapsed = await self.clock.now() - start        # simulation seconds
+        sim_speed = elapsed / max(time.monotonic() - wall_start, 1e-6)
 
         checks_all, lines, ok = {}, [], True
         for rec in recs:
@@ -427,6 +435,7 @@ class SimJamTest(Generic, EasyResource):
             "seed": seed,
             "rush": rush,
             "service_time_s": round(elapsed, 1),
+            "sim_speed": round(sim_speed, 2),
             "guests_served": sum(1 for rec in recs for s in rec["guests"] if rec.get("delivered", {}).get(s, {}).get("ok")),
             "guests_total": sum(len(rec["guests"]) for rec in recs),
             "boba_spilled": sum(rec.get("final", {}).get("boba_spilled", 0) for rec in recs),
@@ -500,7 +509,8 @@ class SimJamTest(Generic, EasyResource):
         if cmd == "see":
             # what a waiter's head camera makes of the track ahead: {"command": "see", "robot": "a", "want_m": 6}
             w = self.waiters[str(command.get("robot", "a"))]
-            await w.prepare()
+            if not (self.running and not self.running.done()):
+                await w.prepare()       # mid-run this would wipe the waiter's station and arm targets
             want = float(command.get("want_m", 6.0))
             return {"clear_m": round(await w.clear_ahead(want), 2), "want_m": want}
         if cmd == "layout":

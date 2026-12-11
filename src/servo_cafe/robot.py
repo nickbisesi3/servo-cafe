@@ -20,6 +20,7 @@ from viam.components.gripper import Gripper
 from PIL import Image
 
 from . import kin
+from .cafe import WallClock
 from . import layout as L
 
 FORWARD = (0.0, 1.0, 0.0)   # the gripper's approach axis, in the base frame
@@ -62,7 +63,7 @@ def wrap_deg(a: float) -> float:
 
 class Waiter:
     def __init__(self, name: str, base: Base, torso: Arm, arms: Dict[str, Arm], grippers: Dict[str, Gripper], logger,
-                 head: Optional[Arm] = None, head_cam: Optional[Camera] = None):
+                 head: Optional[Arm] = None, head_cam: Optional[Camera] = None, clock=None):
         self.name = name
         self.base = base
         self.torso = torso
@@ -73,6 +74,7 @@ class Waiter:
         self.q: Dict[str, np.ndarray] = {}      # last commanded joints, radians
         self.lift = 0.175
         self.head = head
+        self.clock = clock or WallClock()   # physics waits are counted in simulation time
         self.head_cam = head_cam
         self.head_chain: Optional[kin.Chain] = None
         self.q_head = np.zeros(2)
@@ -158,7 +160,7 @@ class Waiter:
 
     async def wait_for_clear(self, want_m: float, timeout: float = 45.0) -> None:
         """Stand still until the head camera sees the aisle clear for `want_m` metres."""
-        start = asyncio.get_running_loop().time()
+        start = await self.clock.now()
         told = False
         while True:
             seen = await self.clear_ahead(want_m)
@@ -169,11 +171,12 @@ class Waiter:
                 told = True
                 if self.on_blocked:
                     self.on_blocked(seen)
-            if asyncio.get_running_loop().time() - start > timeout:
+            if await self.clock.now() - start > timeout:
+                self.waited_s += await self.clock.now() - start
                 raise MoveError(f"{self.name}: the aisle stayed blocked {seen:.1f} m ahead for {timeout:.0f} s")
             await asyncio.sleep(0.5)
         if told:
-            self.waited_s += asyncio.get_running_loop().time() - start
+            self.waited_s += await self.clock.now() - start
 
     # ----------------------------------------------------------------- base
     async def true_pose(self) -> Tuple[float, float, float]:
@@ -207,9 +210,9 @@ class Waiter:
             dy = target[1] - y
             if abs(dy) <= 0.004:
                 break
-            if abs(dy) < 0.15:
+            _, _, heading = await self.true_pose()
+            if abs(dy) < 0.15 and abs(abs(wrap_deg(heading)) - 90.0) > 45.0:
                 # close the last few centimetres slowly, forwards or backwards, without turning round
-                _, _, heading = await self.true_pose()
                 await self.straight(dy * (1 if abs(wrap_deg(heading)) < 90 else -1), 60)
                 continue
             # aim at the target point itself, so any sideways drift is steered out on the way
@@ -227,9 +230,17 @@ class Waiter:
                         self.log.info(f"{self.name}: something on the track {seen:.1f} m ahead, stopping")
                         await self.base.stop()
                         break
-                await asyncio.wait_for(asyncio.shield(move), 5.0)
+                await asyncio.wait_for(asyncio.shield(move), 15.0)
             except Exception as e:  # noqa: BLE001 - a stopped move may report an error; the loop re-plans
-                self.log.debug(f"{self.name}: move ended early: {e}")
+                self.log.warning(f"{self.name}: move ended early: {e}")
+            finally:
+                if not move.done():     # an error, a timeout or a cancelled run: don't leave the base driving
+                    move.cancel()
+                    await asyncio.gather(move, return_exceptions=True)
+        else:
+            _, y, _ = await self.true_pose()
+            if abs(target[1] - y) > 0.02:
+                raise MoveError(f"{self.name}: stopped {abs(target[1] - y):.2f} m short of y={target[1]:.2f}")
         await self.face(target[2], spin_deg_s)
         self.station = (float(target[0]), float(target[1]), float(target[2]))
 
@@ -253,8 +264,8 @@ class Waiter:
         when the arms are loaded, so close enough counts."""
         lift_m = min(max(lift_m, 0.0), 0.35)
         await self.torso.do_command({"command": "set_joint_targets_radians", "values": [float(lift_m)]})
-        deadline = asyncio.get_running_loop().time() + timeout
-        last, still = None, 0
+        deadline = await self.clock.now() + timeout
+        last, still, polls = None, 0, 0
         while True:
             now = (await self.torso.get_joint_positions()).values[0] / 1000.0
             if abs(now - lift_m) < tol_m:
@@ -262,7 +273,8 @@ class Waiter:
             still = still + 1 if last is not None and abs(now - last) < 0.0003 else 0
             if still >= 8 and abs(now - lift_m) < 0.012:
                 break       # resting on something a few millimetres early: a cup already on the table
-            if asyncio.get_running_loop().time() > deadline:
+            polls += 1
+            if polls % 10 == 0 and await self.clock.now() > deadline:
                 raise MoveError(f"{self.name} torso stopped at {now * 1000:.0f} mm, wanted {lift_m * 1000:.0f} mm")
             last = now
             await asyncio.sleep(0.05)
@@ -307,12 +319,13 @@ class Waiter:
                 sends.append(self.arms[side].do_command(
                     {"command": "set_joint_targets_radians", "values": [float(v) for v in q]}))
             await asyncio.gather(*sends)
-            await asyncio.sleep(STREAM_DT)
+            await self.clock.sleep(STREAM_DT)
         await self._settle(list(paths))
 
     async def _settle(self, sides: Sequence[str], tol_deg: float = 0.6, timeout: float = 4.0) -> None:
         """Wait until the arms are where they were told to go."""
-        deadline = asyncio.get_running_loop().time() + timeout
+        deadline = await self.clock.now() + timeout
+        polls = 0
         while True:
             worst = 0.0
             for side in sides:
@@ -320,7 +333,8 @@ class Waiter:
                 worst = max(worst, float(np.abs(now - np.degrees(self.q[side])).max()))
             if worst < tol_deg:
                 return
-            if asyncio.get_running_loop().time() > deadline:
+            polls += 1
+            if polls % 8 == 0 and await self.clock.now() > deadline:
                 if len(sides) == 2 and worst < 2.0:
                     return      # two arms holding one tray pull on each other a little; that's fine
                 raise MoveError(f"{self.name} arm stopped {worst:.1f} deg short of its target (something is in the way)")
@@ -340,7 +354,7 @@ class Waiter:
     # ------------------------------------------------------------- grippers
     async def grip(self, sides: Sequence[str], close: bool, wait: float = 0.8) -> None:
         await asyncio.gather(*((self.grippers[s].grab() if close else self.grippers[s].open()) for s in sides))
-        await asyncio.sleep(wait)
+        await self.clock.sleep(wait)
 
     async def holding(self, side: str) -> bool:
         return bool((await self.grippers[side].is_holding_something()).is_holding_something)
