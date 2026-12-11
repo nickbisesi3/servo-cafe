@@ -7,7 +7,9 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 - Simulator: MuJoCo in the cloud (Viam simulated cloud). It also runs on a laptop.
 - Module: [`hackathons:servo-cafe`](https://app.viam.com/module/hackathons/servo-cafe)
 - Team: Servo Cafe
-- Video: [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run sped up to 75 seconds, with captions showing what each waiter is doing
+- Video: [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 75 seconds, with captions showing what each waiter is doing
+
+![The cafe on its street corner, seen by scene-cam](docs/scene.jpg)
 
 ![Overhead camera view of the cafe](docs/overhead.jpg)
 
@@ -26,6 +28,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 | Cameras | `overhead-cam` (reads the seat lights), `head-cam-a` and `head-cam-b` (ride the waiters' heads; used to check the aisle is clear), `scene-cam` (watch this one), `aisle-cam-a`, `aisle-cam-b`. |
 | Wet-floor cones | One per waiter, parked by the north wall. A test can stand one on the track to block the aisle. |
 | Sign | A marquee over the front door, facing the street: "SERVO CAFE" in art deco letters. |
+| Street | The cafe stands on a street corner: sidewalks, an avenue with a crosswalk, trees, street lamps, a parked cab and brick neighbours. Scenery only; nothing out there collides. |
 
 ## Run it
 
@@ -214,11 +217,22 @@ Six ideas other Viam builders can reuse:
 - **Seat lights as free bodies.** Each light is a two-coloured puck that the task moves with the world's `set_prop_pose`: hidden inside the stool, green side up, or amber side up. A camera sees real pixels change, with no custom rendering.
 - **Physics waits counted in simulation time.** `SimClock` in `cafe.py` reads simulation time from the world's `status` command. Every wait that is about physics (a gripper closing, a cup settling, guests drinking) is counted on it, so behaviour does not depend on how fast the simulator runs.
 
+Pieces you can take as they are:
+
+| Piece | Where | Use it for |
+| --- | --- | --- |
+| The cafe scene | File package `servo-cafe-assets` in the Viam registry, or [`assets/servo_cafe.xml`](assets/servo_cafe.xml) | A ready-made MuJoCo world for `viam-labs:mujoco-sim` with tables, trays, cups and loose boba to practise mobile manipulation in. Point the world's `scene` at it. |
+| Run recorder | [`scripts/record_run.py`](scripts/record_run.py) | Films any camera on any machine while a `simjam-test` style service runs, captions the frames from `status`, and writes an MP4. Nothing in it is specific to this cafe. |
+| `SimClock` | [`src/servo_cafe/cafe.py`](src/servo_cafe/cafe.py) | Sleep and time out in simulation seconds in any module that talks to a `mujoco-sim` world. |
+| `clear_ahead` | [`src/servo_cafe/robot.py`](src/servo_cafe/robot.py) | Tell how far a marked floor line is clear, from one RGB camera on a robot whose head pose you know. |
+| `balance_tray` | [`src/servo_cafe/robot.py`](src/servo_cafe/robot.py) | Level something held in two grippers from a tilt reading, with no calibration. |
+| Scene helpers | [`scripts/build_scene.py`](scripts/build_scene.py) | Build furniture, signs and lettering for a MuJoCo scene from boxes and cylinders in Python, with every dimension in one place. |
+
 `simjam-test` attributes (all optional): `world` (`sim-world`), `overhead_camera` (`overhead-cam`), `robots` (`["a", "b"]`), `seconds_per_guest` (5), `time_limit_s` (420). Both times are simulation seconds.
 
 ## Assets
 
-- The cafe (track, walls, kitchens, tables, stools, trays, cups, boba, seat lights, cones, sign) is generated from boxes and cylinders by `scripts/build_scene.py`. No meshes. Apache-2.0, like the rest of this repository. It is in the repository as `assets/servo_cafe.xml` and in the Viam registry as the file package `servo-cafe-assets` (hackathons org).
+- The cafe (track, walls, kitchens, tables, stools, trays, cups, boba, seat lights, cones, sign, the street outside) is generated from boxes and cylinders by `scripts/build_scene.py`. No meshes. Apache-2.0, like the rest of this repository. It is in the repository as `assets/servo_cafe.xml` and in the Viam registry as the file package `servo-cafe-assets` (hackathons org).
 - The TIAGo++ robot model ships with the [`viam-labs:mujoco-sim`](https://app.viam.com/module/viam-labs/mujoco-sim) module (PAL Robotics TIAGo++ from MuJoCo Menagerie, Apache-2.0).
 
 ## Develop
