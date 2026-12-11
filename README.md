@@ -10,7 +10,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 
 - Simulator: MuJoCo in the cloud (Viam simulated cloud). It also runs on a laptop.
 - Module: [`hackathons:servo-cafe`](https://app.viam.com/module/hackathons/servo-cafe)
-- Team: Servo Cafe
+- Team: Servo Cafe Company
 - Video: shown above; the file is [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 60 seconds, with captions showing what each waiter is doing
 - The run that fails: [docs/servo-cafe-rush-fail.mp4](docs/servo-cafe-rush-fail.mp4), the same cafe with `"rush": true`. The waiters hurry, 16 boba spill, one arm jams, and the result is FAIL.
 
@@ -40,7 +40,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 For someone with a Viam account. A machine in the `hackathons` organization needs nothing else; a machine in any other organization also needs the scene file uploaded once, as described under step 5 (do that first).
 
 1. Create a machine in the [Viam app](https://app.viam.com).
-2. CONFIGURE tab, JSON view: paste [`machine-configs/mujoco.json`](machine-configs/mujoco.json). Save. (Machine not in the `hackathons` org? Do the part below the steps first.)
+2. CONFIGURE tab, JSON view: paste [`machine-configs/mujoco.json`](machine-configs/mujoco.json). Save. This is the judged machine's config. (That machine also lists one leftover file package, `isaac-tiago-dual-urdf`, which nothing uses; it is left out here so the config works for any organization.) (Machine not in the `hackathons` org? Do the part below the steps first.)
 3. On the machine's page choose **Simulate**, then **Start simulation**. Viam runs `viam-server` and MuJoCo in the cloud for you (billed by the minute after your org's credit).
 4. Wait about two minutes. The machine turns **Online**, and LOGS shows `simjam-test` constructed with no errors. The first start downloads the two modules and the scene file.
 5. CONTROL tab: open `scene-cam` to watch.
