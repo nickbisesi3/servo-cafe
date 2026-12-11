@@ -8,6 +8,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 - Module: [`hackathons:servo-cafe`](https://app.viam.com/module/hackathons/servo-cafe)
 - Team: Servo Cafe
 - Video: [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 60 seconds, with captions showing what each waiter is doing
+- The run that fails: [docs/servo-cafe-rush-fail.mp4](docs/servo-cafe-rush-fail.mp4), the same cafe with `"rush": true`. The waiters hurry, 16 boba spill, one arm jams, and the result is FAIL.
 
 ![The cafe on its street corner, seen by scene-cam](docs/scene.jpg)
 
@@ -123,6 +124,7 @@ One `run`, for each waiter at the same time:
 | `seed` | `7` | Same tables and guests every time. The seed used is in `metrics`. |
 | `robots` | `["a"]` | Run only some waiters. |
 | `tables` | `{"a": "a3"}` | Choose a waiter's table. |
+| `tables` | `"all"` | The full house: a random one to three guests sit down at every one of the eight tables, and each waiter serves all four tables on its side, north to south, one tray at a time. Between tables the kitchen washes up and sets the tray out on the pass again. Every table is graded like a single run, and the time limit is four times as long. It takes about four times as long as a plain `run`; `metrics.tables` holds every table's result. |
 | `guests` | `{"a": 2}` or `{"a": ["north", "far"]}` | How many guests, or which seats. |
 | `rush` | `true` | Drive, spin and move cups at full speed. Expect spills and a FAIL. |
 | `block_s` | `6` | Stand a wet-floor cone on the waiter's track, 3 m from the pass, on its way to the table. Only the far south tables (`a4`, `b4`) are far enough from the pass for this, so send it together with `"tables": {"a": "a4", "b": "b4"}`. At any other table nothing is blocked. The cone is taken away this many seconds after the waiter stops for it. The value is clamped to 0 to 30. The waiter has to see the cone and wait: `metrics.waited_for_aisle_s` is how long it stood still. |
@@ -177,6 +179,7 @@ venv/bin/python scripts/record_run.py
 | --- | --- |
 | `--seed 7`, `--rush` | As for `run_demo.py`. |
 | `--block-s 6` | Send `block_s` with the run. A cone only appears for a waiter sent to `a4` or `b4`. `--seed 0` sends both waiters there. |
+| `--all-tables` | Record the full house: `"tables": "all"`. |
 | `--camera aisle-cam-a` | Film another camera. The default is `scene-cam`. |
 | `--target-seconds 60` | How long the video lasts. The film is sped up or slowed down to fit, and kept between 30 and 90 seconds. |
 | `--out <file.mp4>` | Write the video somewhere else. |

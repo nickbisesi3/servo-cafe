@@ -130,7 +130,7 @@ def build(local: bool, mujoco_sim: str, with_module: bool = True, org_id: str = 
         # looks straight down: image up is north (+Y), image right is east (+X)
         camera("overhead-cam", cam.position, None, cam.width, cam.height, cam.fov_deg,
                orientation={"type": "ov_degrees", "value": {"x": 0, "y": 0, "z": -1, "th": 180}}),
-        camera("scene-cam", (0.0, -10.6, 10.0), (0.0, -0.2, 0.0), 1280, 720, 47),   # from the street, over the sign
+        camera("scene-cam", (-5.87, 0.0, 11.44), (0.0, 0.0, 0.4), 1280, 720, 47),   # high over the avenue side: every table, both kitchens and both tracks in view
         camera("aisle-cam-a", (-1.5, -5.6, 2.0), (-1.9, 0.6, 0.6), 1280, 720, 70),
         camera("aisle-cam-b", (1.5, -5.6, 2.0), (1.9, 0.6, 0.6), 1280, 720, 70),
     ]
