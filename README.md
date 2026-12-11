@@ -2,12 +2,16 @@
 
 A futuristic boba cafe run by two TIAGo++ robot waiters, simulated in MuJoCo. Guests sit down, their seats light up green, and an overhead camera reads the lights to take the order. Each waiter lifts a tray of drinks with both arms, balances it, watches the aisle ahead with its own head camera, carries the tray down the track without spilling, sets it on the table and hands one cup to each lit seat. When the guests finish, their seats turn amber and the waiter clears the cups and takes the tray to the dish return.
 
+[![One full passing run on the cloud machine, sped up to 60 seconds](docs/servo-cafe-run.gif)](docs/servo-cafe-run.mp4)
+
+*One full passing run on the cloud machine, sped up to 60 seconds. Click it for the video file.*
+
 A passing run: every guest got exactly one upright, full cup on the coaster in front of their seat, nobody else got one, no boba left a cup, the tray stayed level, and the tray and every cup ended up at the dish return.
 
 - Simulator: MuJoCo in the cloud (Viam simulated cloud). It also runs on a laptop.
 - Module: [`hackathons:servo-cafe`](https://app.viam.com/module/hackathons/servo-cafe)
 - Team: Servo Cafe
-- Video: [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 60 seconds, with captions showing what each waiter is doing
+- Video: shown above; the file is [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 60 seconds, with captions showing what each waiter is doing
 - The run that fails: [docs/servo-cafe-rush-fail.mp4](docs/servo-cafe-rush-fail.mp4), the same cafe with `"rush": true`. The waiters hurry, 16 boba spill, one arm jams, and the result is FAIL.
 
 ![The whole floor, seen by scene-cam](docs/scene.jpg)
