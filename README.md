@@ -221,7 +221,7 @@ Pieces you can take as they are:
 
 | Piece | Where | Use it for |
 | --- | --- | --- |
-| The cafe scene | File package `servo-cafe-assets` in the Viam registry, or [`assets/servo_cafe.xml`](assets/servo_cafe.xml) | A ready-made MuJoCo world for `viam-labs:mujoco-sim` with tables, trays, cups and loose boba to practise mobile manipulation in. Point the world's `scene` at it. |
+| The cafe scene | File package `servo-cafe-assets` in the Viam registry, or [`assets/servo_cafe.xml`](assets/servo_cafe.xml) | A ready-made MuJoCo world for `viam-labs:mujoco-sim` with tables, trays, cups and loose boba to practise mobile manipulation in. Set a scene object's `mjcf` to it, as [`machine-configs/mujoco.json`](machine-configs/mujoco.json) does. |
 | Run recorder | [`scripts/record_run.py`](scripts/record_run.py) | Films any camera on any machine while a `simjam-test` style service runs, captions the frames from `status`, and writes an MP4. Nothing in it is specific to this cafe. |
 | `SimClock` | [`src/servo_cafe/cafe.py`](src/servo_cafe/cafe.py) | Sleep and time out in simulation seconds in any module that talks to a `mujoco-sim` world. |
 | `clear_ahead` | [`src/servo_cafe/robot.py`](src/servo_cafe/robot.py) | Tell how far a marked floor line is clear, from one RGB camera on a robot whose head pose you know. |
