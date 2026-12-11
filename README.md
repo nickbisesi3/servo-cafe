@@ -7,7 +7,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 - Simulator: MuJoCo in the cloud (Viam simulated cloud). It also runs on a laptop.
 - Module: [`hackathons:servo-cafe`](https://app.viam.com/module/hackathons/servo-cafe)
 - Team: Servo Cafe
-- Video: [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 75 seconds, with captions showing what each waiter is doing
+- Video: [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 60 seconds, with captions showing what each waiter is doing
 
 ![The cafe on its street corner, seen by scene-cam](docs/scene.jpg)
 
