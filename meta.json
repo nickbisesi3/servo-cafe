@@ -3,7 +3,7 @@
   "module_id": "hackathons:servo-cafe",
   "visibility": "public",
   "url": "https://github.com/nickbisesi3/servo-cafe",
-  "description": "Servo Cafe: two TIAGo++ waiters carry trays of boba through a neon cafe in MuJoCo, serve the seats an overhead camera sees light up, then bus the table. A Sim Jam test that resets, runs once and reports pass or fail.",
+  "description": "Servo Cafe: two TIAGo++ waiters carry trays of boba through a street-corner cafe in MuJoCo, serve the seats an overhead camera sees light up, then bus the table. A Sim Jam test that resets, runs once and reports pass or fail.",
   "markdown_link": "README.md",
   "models": [
     {

@@ -14,7 +14,7 @@ One run, for each TIAGo++ waiter:
 3. The kitchen puts that many cups of boba on the waiter's tray.
 4. The waiter lifts the tray with both arms, carries it down the track and sets it
    on the table, then hands a cup to the coaster in front of each lit seat.
-5. The guests drink for 5 seconds each, then their seats turn amber. The camera
+5. The guests drink for 3 seconds each, then their seats turn amber. The camera
    sees that, and the waiter collects the cups and takes the tray to the dish return.
 
 It passes when every guest got exactly one upright, full cup, no boba left a cup,
@@ -250,7 +250,7 @@ class SimJamTest(Generic, EasyResource):
             rec["delivered"] = await self._delivery_report(robot, truth, len(slots))
             rec["served_at"] = await self.clock.now()
 
-            # the guests drink: 5 s each, then their lights turn amber
+            # the guests drink: 3 s each, then their lights turn amber
             self._note(robot, f"guests at {truth['table']} are drinking")
             async def guests_finish():
                 await self.clock.sleep(self.seconds_per_guest * len(truth["seats"]))

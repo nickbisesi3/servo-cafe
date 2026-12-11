@@ -134,6 +134,8 @@ A run with a cone in each aisle:
 {"command": "run", "seed": 7, "block_s": 6, "tables": {"a": "a4", "b": "b4"}}
 ```
 
+A full `run` result from the cloud machine (seed 0, a cone in each aisle) is in [`docs/sample-run.json`](docs/sample-run.json).
+
 ### How it decides pass or fail
 
 Every check is measured from the physics, per waiter, and listed under `metrics.checks.<waiter>`, for example `metrics.checks.a.tray_stayed_level`:
@@ -201,7 +203,7 @@ venv/bin/python dashboard/servo_cafe_dashboard.py     # then open http://localho
 
 `--port` changes the port. The event log is kept while the script runs (last 3,000 events) and downloads as CSV.
 
-**Web, as a Viam application** ([`web/`](web), React and the TypeScript SDK). Viam can host it at `https://<app>_<namespace>.viamapplications.com`, where visitors sign in with their Viam account and pick a machine, so nobody handles API keys. It is its own module, `hackathons:servo-cafe-app` ([`web/meta.json`](web/meta.json)), separate from the `servo-cafe` module, whose build it does not touch. Test it locally through Viam's login proxy:
+**Web, as a Viam application** ([`web/`](web), React and the TypeScript SDK). It is live at [servo-cafe_hackathons.viamapplications.com](https://servo-cafe_hackathons.viamapplications.com), where visitors sign in with their Viam account and pick a machine, so nobody handles API keys. It is its own module, `hackathons:servo-cafe-app` ([`web/meta.json`](web/meta.json)), separate from the `servo-cafe` module, whose build it does not touch. Test it locally through Viam's login proxy:
 
 ```bash
 cd web
@@ -216,7 +218,7 @@ Use Chrome or Edge (Firefox blocks WebRTC from `localhost`). To publish it, from
 
 - **A failed check is a result, not a crash.** The summary lists, in brackets after each waiter, the names of the checks that did not pass. For example `FAIL: waiter a served 2/3 at table a4 (every guest served; no boba spilled); waiter b served 3/3 at table b2` means waiter a failed the checks `every_guest_served` and `no_boba_spilled` (so boba did spill), and waiter b passed everything. If a waiter hit an error, such as an arm that could not reach, the error text comes first inside the brackets.
 - **`rush` fails on purpose.** It is there to show the test can fail.
-- **A cloud run can take much longer than its simulation time.** With camera streams open, a cloud simulation can run at about a third of real time, so a run of about 3.5 simulated minutes can take 10 minutes of wall time. The result is the same, because the task counts simulation time. Close the camera streams you are not watching to speed it up. `metrics.sim_speed` shows how fast it ran.
+- **A cloud run can take much longer than its simulation time.** The cloud simulator is limited by its processor: with 4 ms physics steps (`physics_dt` on `sim-world`) it runs at about 0.7 of real time, so a run of about 4 simulated minutes takes about 6 minutes of wall time, and longer with several camera streams open. The result is the same, because the task counts simulation time. Close the camera streams you are not watching to speed it up. `metrics.sim_speed` shows how fast it ran.
 - **Saving the machine config restarts the simulation.** Wait until the machine is **Online** again before sending `run`. You do not need `reset` first: `run` always resets the cafe before it starts.
 - **`a run is already going`.** Send `reset` to stop it.
 - **A cloud simulation stops after 60 idle minutes.** The config includes Viam's public `keep-sim-running` fragment to prevent that. If it stopped anyway, start it again from the machine's page.
@@ -241,7 +243,7 @@ Use Chrome or Edge (Firefox blocks WebRTC from `localhost`). To publish it, from
 Six ideas other Viam builders can reuse:
 
 - **Two-arm carrying without a motion planner.** Both grippers hold a fixed pose and the torso lift does the lifting. Cups are handled the same way: the arm only slides level, with the gripper pointing forward, and the torso lowers and raises it.
-- **Tray balancing from a tilt reading.** Loaded arms sag, so a lifted tray leans a degree or two. After every lift the waiter reads the tray's lean and trims it out: one hand up and the other down for a sideways lean, both grippers tipped for a lean forwards or back. It checks each trim and reverses one that made things worse, so it needs no calibration (`balance_tray` in `robot.py`). In testing the lean after lifting went from about 1 degree to about 0.1.
+- **Tray balancing from a tilt reading.** Loaded arms sag, so a lifted tray leans a degree or two. After every lift the waiter reads the tray's lean and trims it out: one hand up and the other down for a sideways lean, both grippers tipped for a lean forwards or back. It checks each trim and reverses one that made things worse, so it needs no calibration (`balance_tray` in `robot.py`). On the cloud machine the lean after lifting went from about 1 degree to between 0.2 and 0.7.
 - **Smooth motion at any simulation speed.** Arm paths and torso lifts are eased (slow start, slow stop) and handed to the simulator whole with `move_through_joint_positions(..., extra={"waitAtEnd": False})`, so the simulator plays them on its own clock. Sending one target at a time from the module stutters when the simulation runs slower than real time.
 - **Line-of-sight navigation check with one camera.** The waiter knows where its track line should appear in its head camera's image (from the head's kinematics and the camera's field of view). It samples the image along that line; where the glowing line is missing, something is standing on the track, and the distance to it falls out of the same projection. No depth, no model, about 60 lines in `robot.py` (`clear_ahead`).
 - **Seat lights as free bodies.** Each light is a two-coloured puck that the task moves with the world's `set_prop_pose`: hidden inside the stool, green side up, or amber side up. A camera sees real pixels change, with no custom rendering.
@@ -271,7 +273,7 @@ Pieces you can take as they are:
 | --- | --- |
 | Set up | `./setup.sh` |
 | Change the layout | Edit `src/servo_cafe/layout.py`, then `venv/bin/python scripts/build_scene.py && venv/bin/python scripts/build_config.py`. For the laptop config, run `build_config.py` again with `--local --mujoco-sim ../viam-mujoco-sim`. For cloud machines also publish the scene file and a module version (next two rows), because both are built from `layout.py`, then paste the new `machine-configs/mujoco.json` into the machine. |
-| Publish the scene file | `viam packages upload` as shown above, with a new `--version`. The copy in the `hackathons` org is at 0.0.6, so its next version is 0.0.7. |
+| Publish the scene file | `viam packages upload` as shown above, with a new `--version`. Check the latest version in the registry and use the next one. |
 | Publish a module version | `viam module build start --version <next version> --from-source --wait` |
 | Hot reload onto one machine | `viam module reload --part-id <part id>` |
 | Build locally | `./setup.sh && ./build.sh` |
