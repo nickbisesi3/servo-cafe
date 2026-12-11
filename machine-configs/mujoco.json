@@ -8,8 +8,8 @@
     },
     {
       "type": "registry",
-      "name": "hackathons_simjam-template",
-      "module_id": "hackathons:simjam-template",
+      "name": "hackathons_servo-cafe",
+      "module_id": "hackathons:servo-cafe",
       "version": "latest"
     }
   ],
@@ -18,17 +18,420 @@
       "name": "sim-world",
       "api": "rdk:component:generic",
       "model": "viam-labs:mujoco-sim:world",
-      "attributes": {}
+      "attributes": {
+        "lighting": {
+          "headlight": 0.3,
+          "skybox": [
+            [
+              0.1,
+              0.14,
+              0.24
+            ],
+            [
+              0.03,
+              0.04,
+              0.07
+            ]
+          ],
+          "shadow_size": 4096
+        }
+      }
+    },
+    {
+      "name": "cafe",
+      "api": "rdk:component:generic",
+      "model": "viam-labs:mujoco-sim:scene",
+      "frame": {
+        "parent": "world"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "mjcf": "${packages.archive.servo-cafe-assets}/servo_cafe.xml"
+      }
+    },
+    {
+      "name": "tiago-a-base",
+      "api": "rdk:component:base",
+      "model": "viam-labs:mujoco-sim:base",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -1500.0,
+          "y": 1600.0,
+          "z": 0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "th": -90.0
+          }
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "asset": "pal_tiago_base"
+      }
+    },
+    {
+      "name": "tiago-a",
+      "api": "rdk:component:generic",
+      "model": "viam-labs:mujoco-sim:robot",
+      "frame": {
+        "parent": "tiago-a-base"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "asset": "tiago"
+      }
+    },
+    {
+      "name": "torso-a",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "tiago-a"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-a",
+        "asset": "tiago_torso"
+      }
+    },
+    {
+      "name": "left-arm-a",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "torso-a"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-a",
+        "asset": "tiago_arm_left",
+        "max_joint_deg_s": 90
+      }
+    },
+    {
+      "name": "right-arm-a",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "torso-a"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-a",
+        "asset": "tiago_arm_right",
+        "max_joint_deg_s": 90
+      }
+    },
+    {
+      "name": "head-a",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "torso-a"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-a",
+        "asset": "tiago_head"
+      }
+    },
+    {
+      "name": "left-gripper-a",
+      "api": "rdk:component:gripper",
+      "model": "viam-labs:mujoco-sim:gripper",
+      "frame": {
+        "parent": "left-arm-a"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "mount": "left-arm-a",
+        "asset": "tiago"
+      }
+    },
+    {
+      "name": "right-gripper-a",
+      "api": "rdk:component:gripper",
+      "model": "viam-labs:mujoco-sim:gripper",
+      "frame": {
+        "parent": "right-arm-a"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "mount": "right-arm-a",
+        "asset": "tiago"
+      }
+    },
+    {
+      "name": "tiago-b-base",
+      "api": "rdk:component:base",
+      "model": "viam-labs:mujoco-sim:base",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 1500.0,
+          "y": 1600.0,
+          "z": 0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "th": 90.0
+          }
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "asset": "pal_tiago_base"
+      }
+    },
+    {
+      "name": "tiago-b",
+      "api": "rdk:component:generic",
+      "model": "viam-labs:mujoco-sim:robot",
+      "frame": {
+        "parent": "tiago-b-base"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "asset": "tiago"
+      }
+    },
+    {
+      "name": "torso-b",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "tiago-b"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-b",
+        "asset": "tiago_torso"
+      }
+    },
+    {
+      "name": "left-arm-b",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "torso-b"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-b",
+        "asset": "tiago_arm_left",
+        "max_joint_deg_s": 90
+      }
+    },
+    {
+      "name": "right-arm-b",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "torso-b"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-b",
+        "asset": "tiago_arm_right",
+        "max_joint_deg_s": 90
+      }
+    },
+    {
+      "name": "head-b",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {
+        "parent": "torso-b"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "robot": "tiago-b",
+        "asset": "tiago_head"
+      }
+    },
+    {
+      "name": "left-gripper-b",
+      "api": "rdk:component:gripper",
+      "model": "viam-labs:mujoco-sim:gripper",
+      "frame": {
+        "parent": "left-arm-b"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "mount": "left-arm-b",
+        "asset": "tiago"
+      }
+    },
+    {
+      "name": "right-gripper-b",
+      "api": "rdk:component:gripper",
+      "model": "viam-labs:mujoco-sim:gripper",
+      "frame": {
+        "parent": "right-arm-b"
+      },
+      "attributes": {
+        "world": "sim-world",
+        "mount": "right-arm-b",
+        "asset": "tiago"
+      }
+    },
+    {
+      "name": "overhead-cam",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 7000.0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": -1,
+            "th": 180
+          }
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 1280,
+        "height": 960,
+        "fov_deg": 80.0
+      }
+    },
+    {
+      "name": "scene-cam",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -6400.0,
+          "y": -8400.0,
+          "z": 5200.0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0.56355,
+            "y": 0.70444,
+            "z": -0.43147,
+            "th": -90.0
+          }
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 1280,
+        "height": 720,
+        "fov_deg": 55
+      }
+    },
+    {
+      "name": "aisle-cam-a",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": -1500.0,
+          "y": -5600.0,
+          "z": 2000.0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": -0.06281,
+            "y": 0.97352,
+            "z": -0.21983,
+            "th": -90.0
+          }
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 1280,
+        "height": 720,
+        "fov_deg": 70
+      }
+    },
+    {
+      "name": "aisle-cam-b",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 1500.0,
+          "y": -5600.0,
+          "z": 2000.0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0.06281,
+            "y": 0.97352,
+            "z": -0.21983,
+            "th": -90.0
+          }
+        }
+      },
+      "attributes": {
+        "world": "sim-world",
+        "width": 1280,
+        "height": 720,
+        "fov_deg": 70
+      }
     }
   ],
   "services": [
     {
-      "name": "simjam-test",
-      "api": "rdk:service:generic",
-      "model": "hackathons:simjam-template:simjam-test",
+      "name": "world-state",
+      "api": "rdk:service:world_state_store",
+      "model": "viam-labs:mujoco-sim:world_state",
       "attributes": {
         "world": "sim-world"
       }
+    },
+    {
+      "name": "simjam-test",
+      "api": "rdk:service:generic",
+      "model": "hackathons:servo-cafe:simjam-test",
+      "attributes": {
+        "world": "sim-world",
+        "overhead_camera": "overhead-cam",
+        "robots": [
+          "a",
+          "b"
+        ]
+      }
+    }
+  ],
+  "packages": [
+    {
+      "name": "servo-cafe-assets",
+      "package": "6d6c7293-bc67-43e4-9c8b-31c76aac27d3/servo-cafe-assets",
+      "type": "archive",
+      "version": "latest"
+    }
+  ],
+  "fragments": [
+    {
+      "id": "7cd2adb4-38a7-431b-a511-70176b5d9ede"
     }
   ]
 }
