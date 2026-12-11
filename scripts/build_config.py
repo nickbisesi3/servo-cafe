@@ -112,8 +112,14 @@ def build(local: bool, mujoco_sim: str, with_module: bool = True, org_id: str = 
         ]
     components = [
         {"name": WORLD, "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:world",
-         "attributes": {"lighting": {"headlight": 0.3, "skybox": [[0.10, 0.14, 0.24], [0.03, 0.04, 0.07]],
-                                     "shadow_size": 1024, "antialias": 2}}},
+         # daytime: a blue sky (top, bottom; the horizon is halfway between). The sun and the sky's
+         # fill light are in the scene file; the camera's own headlight is kept low so that the light
+         # on the seats stays within what the overhead camera's seat reading allows (see build_scene.py)
+         "attributes": {"lighting": {"headlight": 0.2, "skybox": [[0.20, 0.46, 0.92], [0.74, 0.87, 1.0]],
+                                     "shadow_size": 1024, "antialias": 2},
+                        # 4 ms physics steps (the default is 2 ms): the cloud simulator is limited by
+                        # its processor, so half as many steps runs the cafe about twice as fast
+                        "physics_dt": 0.004}},
         {"name": "cafe", "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:scene",
          "frame": {"parent": "world"}, "attributes": {"world": WORLD, "mjcf": scene_path}},
     ]

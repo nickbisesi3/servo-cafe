@@ -51,7 +51,7 @@ from servo_cafe.robot import Waiter
 
 LOGGER = getLogger(__name__)
 
-SECONDS_PER_GUEST = 5.0
+SECONDS_PER_GUEST = 3.0
 MAX_TRAY_TILT_DEG = 8.0
 TRAY_RETURN_TOL_M = 0.06
 

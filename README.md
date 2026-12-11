@@ -113,7 +113,7 @@ One `run`, for each waiter at the same time:
 3. The kitchen puts that many cups of boba on the waiter's tray.
 4. The waiter grips the tray's two handles, lifts it, drives to the table and sets it down. Before and while it drives, it looks down the track with its head camera. If something hides the track line, it stops and waits until the aisle is clear.
 5. It hands a cup to the coaster in front of each lit seat, one arm at a time.
-6. The guests drink for 5 seconds each (three guests: 15 seconds), then their lights turn amber.
+6. The guests drink for 3 seconds each (three guests: 9 seconds), then their lights turn amber.
 7. The camera sees amber, the waiter puts the cups back on the tray and carries it to the dish return.
 
 `run` takes optional fields, so a test can be repeated or aimed:
@@ -228,7 +228,7 @@ Pieces you can take as they are:
 | `balance_tray` | [`src/servo_cafe/robot.py`](src/servo_cafe/robot.py) | Level something held in two grippers from a tilt reading, with no calibration. |
 | Scene helpers | [`scripts/build_scene.py`](scripts/build_scene.py) | Build furniture, signs and lettering for a MuJoCo scene from boxes and cylinders in Python, with every dimension in one place. |
 
-`simjam-test` attributes (all optional): `world` (`sim-world`), `overhead_camera` (`overhead-cam`), `robots` (`["a", "b"]`), `seconds_per_guest` (5), `time_limit_s` (420). Both times are simulation seconds.
+`simjam-test` attributes (all optional): `world` (`sim-world`), `overhead_camera` (`overhead-cam`), `robots` (`["a", "b"]`), `seconds_per_guest` (3), `time_limit_s` (420). Both times are simulation seconds.
 
 ## Assets
 

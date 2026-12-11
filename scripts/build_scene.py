@@ -21,6 +21,12 @@ from servo_cafe import layout as L  # noqa: E402
 
 GREEN = "0.13 0.6 0.05"
 AMBER = "0.62 0.16 0.0"
+# Daylight. Keep the total on an upward face (sun + sky fill + sky ambient + the camera's headlight
+# from the machine config) near 1.5: the overhead camera counts a seat light by pixels brighter
+# than 190 in green or red, and the dim green trim must stay well under that.
+SUN = "0.88 0.86 0.78"
+SKY_FILL = "0.28 0.32 0.4"
+SKY_AMBIENT = "0.3 0.34 0.42"
 out = []
 
 
@@ -74,10 +80,14 @@ def header():
     w('    <material name="tray" rgba="0.3 0.31 0.34 1" specular="1" shininess="1" reflectance="0.1"/>')
     w('  </asset>')
     w('  <worldbody>')
-    # lighting: a bright key light with shadows, a fill from the other side, and a
-    # row of shadowless ceiling lights over each aisle and the kitchen
-    w('    <light name="key" directional="true" pos="0 0 6" dir="0.3 0.2 -1" diffuse="0.75 0.76 0.8" specular="0.35 0.35 0.35"/>')
-    w('    <light name="fill" directional="true" pos="0 0 6" dir="-0.4 -0.3 -1" diffuse="0.35 0.36 0.38" specular="0.1 0.1 0.1" castshadow="false"/>')
+    # lighting: daytime. The key light is the sun (warm, with shadows); the fill is the blue sky,
+    # from the other side and with ambient light that reaches into the shadows; and a row of
+    # shadowless ceiling lights hangs over each aisle and the kitchen. The sky itself is the
+    # world's `lighting.skybox` in the machine config. The sun's direction and its specular are
+    # as they always were, so its glint on the glass floor is where the cameras never look.
+    w(f'    <light name="key" directional="true" pos="0 0 6" dir="0.3 0.2 -1" diffuse="{SUN}" specular="0.35 0.35 0.35"/>')
+    w(f'    <light name="fill" directional="true" pos="0 0 6" dir="-0.4 -0.3 -1" diffuse="{SKY_FILL}" ambient="{SKY_AMBIENT}" '
+      f'specular="0.1 0.1 0.1" castshadow="false"/>')
     spots = [(sx * 2.4, y) for sx in (-1, 1) for y in L.TABLE_YS] + [(0, 2.0), (0, -2.0), (0, -5.0)]
     for i, (x, y) in enumerate(spots):
         w(f'    <light name="ceiling{i}" pos="{x} {y} 3.4" dir="0 0 -1" diffuse="0.085 0.09 0.085" specular="0.06 0.06 0.06" '
@@ -524,12 +534,13 @@ def cone(r):
 
 STREET_ASSETS = (
     '    <texture name="brick" type="2d" builtin="flat" rgb1="0.8 0.8 0.8" mark="edge" markrgb="1 1 1" width="64" height="32"/>',
-    '    <material name="brick" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.46 0.2 0.15 1" specular="0.05"/>',
-    '    <material name="brick_dark" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.3 0.22 0.2 1" specular="0.05"/>',
+    '    <material name="brick" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.6 0.3 0.22 1" specular="0.05"/>',
+    '    <material name="brick_dark" texture="brick" texrepeat="4.2 14" texuniform="true" rgba="0.58 0.45 0.4 1" specular="0.05"/>',
     '    <texture name="slab" type="2d" builtin="flat" rgb1="1 1 1" mark="edge" markrgb="0.62 0.62 0.62" width="128" height="128"/>',
-    '    <material name="sidewalk" texture="slab" texrepeat="0.7 0.7" texuniform="true" rgba="0.23 0.23 0.24 1" specular="0.1"/>',
-    '    <material name="asphalt" rgba="0.07 0.073 0.08 1" specular="0.35" shininess="0.6"/>',
-    '    <material name="roof" rgba="0.1 0.1 0.11 1" specular="0.1"/>',
+    # pavement, road and roofs in daylight colours
+    '    <material name="sidewalk" texture="slab" texrepeat="0.7 0.7" texuniform="true" rgba="0.46 0.46 0.47 1" specular="0.1"/>',
+    '    <material name="asphalt" rgba="0.17 0.175 0.185 1" specular="0.2" shininess="0.4"/>',
+    '    <material name="roof" rgba="0.24 0.24 0.25 1" specular="0.1"/>',
     '    <material name="curb" rgba="0.42 0.42 0.43 1" specular="0.1"/>',
     '    <material name="paint_white" rgba="0.72 0.72 0.7 1" emission="0.1"/>',
     '    <texture name="zebra" type="2d" builtin="checker" rgb1="0.72 0.72 0.7" rgb2="0.07 0.073 0.08" width="64" height="64"/>',
