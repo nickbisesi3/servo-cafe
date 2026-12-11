@@ -1,20 +1,40 @@
-"""The simjam-test service: reset the scene, run the task once, report the result.
+"""The simjam-test service for Servo Cafe: reset the cafe, run one drinks service, report the result.
 
 Judges and the Sim Jam check script send this service three DoCommands:
 
     {"command": "reset"}   -> {"reset": true}
     {"command": "run"}     -> {"passed": true, "summary": "<one line>", "metrics": {...}}
-    {"command": "status"}  -> the last run's result
+    {"command": "status"}  -> the last run's result (or the live phase while a run is going)
 
-Write your task in `run_task`, and anything your scene needs before a run in
-`reset`. Add attributes and dependencies as your scene needs them.
+One run, for each TIAGo++ waiter:
+
+1. Guests sit down at one of its four tables: one to three seats light up green.
+2. The overhead camera reads the seat lights. That reading, not the ground truth,
+   is the order.
+3. The kitchen puts that many cups of boba on the waiter's tray.
+4. The waiter lifts the tray with both arms, carries it down the track and sets it
+   on the table, then hands a cup to the coaster in front of each lit seat.
+5. The guests drink for 5 seconds each, then their seats turn amber. The camera
+   sees that, and the waiter collects the cups and takes the tray to the dish return.
+
+It passes when every guest got exactly one upright, full cup, no boba left a cup,
+the tray stayed level, and everything ended up at the dish return in time.
+
+Extra commands: look, seat, layout (see README).
 """
 
+import asyncio
+import math
+import random
 import time
-from typing import ClassVar, Mapping, Optional, Sequence, Tuple
+from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from typing_extensions import Self
+from viam.components.arm import Arm
+from viam.components.base import Base
+from viam.components.camera import Camera
 from viam.components.generic import Generic as GenericComponent
+from viam.components.gripper import Gripper
 from viam.logging import getLogger
 from viam.proto.app.robot import ComponentConfig
 from viam.proto.common import ResourceName
@@ -24,15 +44,45 @@ from viam.resource.types import Model, ModelFamily
 from viam.services.generic import Generic
 from viam.utils import ValueTypes, struct_to_dict
 
+from servo_cafe import layout as L
+from servo_cafe.cafe import DONE, EMPTY, WAITING, Overhead, Props, seat_slot, slot_side, tilt_deg, yaw_deg
+from servo_cafe.robot import Waiter
+
 LOGGER = getLogger(__name__)
+
+SECONDS_PER_GUEST = 5.0
+MAX_TRAY_TILT_DEG = 8.0
+TRAY_RETURN_TOL_M = 0.06
+
+
+def part_names(robot: str) -> Dict[str, str]:
+    return {
+        "base": f"tiago-{robot}-base", "torso": f"torso-{robot}",
+        "left_arm": f"left-arm-{robot}", "right_arm": f"right-arm-{robot}",
+        "left_gripper": f"left-gripper-{robot}", "right_gripper": f"right-gripper-{robot}",
+    }
+
+
+def read_config(config: ComponentConfig) -> Tuple[str, str, List[str]]:
+    attrs = struct_to_dict(config.attributes)
+    world = str(attrs.get("world", "sim-world"))
+    camera = str(attrs.get("overhead_camera", "overhead-cam"))
+    robots = [str(r) for r in (attrs.get("robots") or L.ROBOTS)]
+    return world, camera, robots
 
 
 class SimJamTest(Generic, EasyResource):
     # The middle part is your module's name. scripts/rename.py sets it here, in meta.json and in the machine configs.
-    MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "simjam-template"), "simjam-test")
+    MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "servo-cafe"), "simjam-test")
 
     world: GenericComponent
+    props: Props
+    overhead: Overhead
+    waiters: Dict[str, Waiter]
     last_result: Optional[dict] = None
+    running: Optional[asyncio.Task] = None
+    phase: Dict[str, str]
+    dirty: bool = True
 
     @classmethod
     def new(cls, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> Self:
@@ -42,53 +92,318 @@ class SimJamTest(Generic, EasyResource):
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> Tuple[Sequence[str], Sequence[str]]:
-        """Check the attributes and return the names of the resources this service depends on.
-
-        viam-server starts the required dependencies first and passes them to
-        `new` and `reconfigure`. TODO: add your arm, gripper, camera, ...
-        """
-        attrs = struct_to_dict(config.attributes)
-        world = str(attrs.get("world", "sim-world"))
-        return [world], []
+        world, camera, robots = read_config(config)
+        for r in robots:
+            if r not in L.ROBOTS:
+                raise ValueError(f"robots must be from {list(L.ROBOTS)}, got {r!r}")
+        deps = [world, camera]
+        for r in robots:
+            deps += list(part_names(r).values())
+        return deps, []
 
     def reconfigure(self, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> None:
+        world, camera, robots = read_config(config)
         attrs = struct_to_dict(config.attributes)
-        world = str(attrs.get("world", "sim-world"))
+        self.seconds_per_guest = float(attrs.get("seconds_per_guest", SECONDS_PER_GUEST))
+        self.time_limit_s = float(attrs.get("time_limit_s", 420))
         self.world = dependencies[GenericComponent.get_resource_name(world)]
-        # TODO: read your other attributes and dependencies here.
+        self.props = Props(self.world)
+        self.overhead = Overhead(dependencies[Camera.get_resource_name(camera)])
+        self.waiters = {}
+        for r in robots:
+            n = part_names(r)
+            self.waiters[r] = Waiter(
+                r,
+                dependencies[Base.get_resource_name(n["base"])],
+                dependencies[Arm.get_resource_name(n["torso"])],
+                {"left": dependencies[Arm.get_resource_name(n["left_arm"])],
+                 "right": dependencies[Arm.get_resource_name(n["right_arm"])]},
+                {"left": dependencies[Gripper.get_resource_name(n["left_gripper"])],
+                 "right": dependencies[Gripper.get_resource_name(n["right_gripper"])]},
+                LOGGER,
+            )
+        self.phase = {}
+        self.dirty = True
 
+    # ------------------------------------------------------------------ reset
     async def reset(self) -> dict:
-        """Put the scene back to its starting state."""
-        # The world's own reset sends arms home and props back to their spawn poses.
+        """Stop anything in flight and put the cafe back: robots at the pass, trays and cups in the
+        kitchen, every seat empty."""
+        if self.running and not self.running.done() and self.running is not asyncio.current_task():
+            self.running.cancel()
+            try:
+                await self.running
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                pass
+        for w in self.waiters.values():
+            await w.stop()
         await self.world.do_command({"command": "reset"})
-        self.last_result = None
-        # TODO: anything else your scene needs before a run.
+        await asyncio.sleep(1.0)
+        for w in self.waiters.values():
+            await w.grip(["left", "right"], close=False, wait=0.0)
+        await asyncio.sleep(1.0)
+        self.phase = {}
+        self.dirty = False
         return {"reset": True}
 
-    async def run_task(self) -> dict:
-        """Your task: drive the robot once, then decide whether it passed.
+    # -------------------------------------------------------------------- run
+    def _note(self, robot: str, text: str) -> None:
+        self.phase[robot] = text
+        LOGGER.info(f"waiter {robot}: {text}")
 
-        Return {"passed": bool, "summary": "<one line>", "metrics": {...}}.
-        `run` adds the run time to metrics, so you don't need to time it.
-        As shipped it moves nothing.
-        """
-        # TODO: drive the robot, then measure the result.
-        return {"passed": False, "summary": "TODO: write your task in run_task", "metrics": {}}
-
-    async def run(self) -> dict:
-        """Run the task once, time it, and keep the result for `status`."""
-        start = time.monotonic()
+    async def _watch_tray(self, robot: str, record: dict) -> None:
+        """While a tray is carried: remember the most it tilted."""
         try:
-            result = await self.run_task()
-        except Exception as e:
+            while True:
+                _, quat = await self.props.get(L.tray_name(robot))
+                record["max_tray_tilt_deg"] = max(record.get("max_tray_tilt_deg", 0.0), tilt_deg(quat))
+                await asyncio.sleep(0.25)
+        except asyncio.CancelledError:
+            pass
+
+    async def _carry(self, robot: str, target, record: dict, speed: float, spin: float) -> None:
+        w = self.waiters[robot]
+        watch = asyncio.create_task(self._watch_tray(robot, record))
+        try:
+            await w.drive_to(target, speed, spin)
+            await w.set_down_tray(min(speed, 120))
+        finally:
+            watch.cancel()
+
+    async def _base_xy(self, w: Waiter, world_xy: Tuple[float, float]) -> Tuple[float, float]:
+        return L.world_to_base(await w.true_pose(), *world_xy)
+
+    async def _serve(self, robot: str, truth: dict, order: Optional[dict], rush: bool) -> dict:
+        """One waiter's whole service. Returns what it did and measured."""
+        w = self.waiters[robot]
+        rec: dict = {"robot": robot, "table": truth["table"], "guests": sorted(truth["seats"]),
+                     "seen_table": order and order["table"], "seen_guests": sorted(order["seats"]) if order else [],
+                     "delivered": {}, "error": None, "max_tray_tilt_deg": 0.0}
+        drive, spin, cup_step = (381, 90, 0.03) if rush else (230, 40, 0.008)
+        try:
+            if not order:
+                raise RuntimeError("the overhead camera saw no waiting guests on this side")
+            table, seats = order["table"], order["seats"]
+            slots = sorted(seat_slot(table, s) for s in seats)
+            seat_of = {seat_slot(table, s): s for s in seats}
+            cup_of = {slot: i for i, slot in enumerate(slots)}
+            rec["cups"] = len(slots)
+
+            self._note(robot, f"kitchen loads {len(slots)} cup(s) for table {table}")
+            for slot in slots:
+                await self.props.load_cup(robot, cup_of[slot], slot)
+            await asyncio.sleep(1.0)
+
+            self._note(robot, "picking up the tray")
+            await w.prepare()
+            await w.ready_arms()
+            await w.pick_up_tray(min(drive, 120))
+
+            self._note(robot, f"carrying the tray to table {table}")
+            await self._carry(robot, L.dock_pose(robot, L.table_y(table), True, advanced=False), rec, drive, spin)
+            await w.release_and_ready()
+
+            for slot in slots:
+                seat = seat_of[slot]
+                self._note(robot, f"serving the {seat} seat")
+                cup_pos, _ = await self.props.get(L.cup_name(robot, cup_of[slot]))
+                held = await w.move_cup(
+                    slot_side(slot),
+                    await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.SURFACE_Z + L.TRAY_T,
+                    await self._base_xy(w, L.coaster_center(table, seat)), L.SURFACE_Z, cup_step)
+                if not held:
+                    LOGGER.warning(f"waiter {robot}: no firm hold on the cup for the {seat} seat")
+            await asyncio.sleep(1.5)     # let the drinks settle before judging them
+            rec["delivered"] = await self._delivery_report(robot, truth, len(slots))
+            rec["served_at"] = time.monotonic()
+
+            # the guests drink: 5 s each, then their lights turn amber
+            self._note(robot, f"guests at {truth['table']} are drinking")
+            async def guests_finish():
+                await asyncio.sleep(self.seconds_per_guest * len(truth["seats"]))
+                for s in truth["seats"]:
+                    await self.props.set_seat(truth["table"], s, DONE)
+            finishing = asyncio.create_task(guests_finish())
+            deadline = time.monotonic() + self.seconds_per_guest * 3 + 20
+            while True:
+                seen = (await self.overhead.tables()).get(table, {})
+                if set(seen.get(DONE, [])) >= set(seats):
+                    break
+                if time.monotonic() > deadline:
+                    raise RuntimeError(f"table {table} never signalled it was finished")
+                await asyncio.sleep(1.0)
+            await finishing
+            rec["dwell_s"] = round(time.monotonic() - rec["served_at"], 1)
+
+            for slot in reversed(slots):
+                seat = seat_of[slot]
+                self._note(robot, f"clearing the {seat} seat")
+                cup_pos, _ = await self.props.get(L.cup_name(robot, cup_of[slot]))
+                tray_pos, tray_quat = await self.props.get(L.tray_name(robot))
+                slot_xy = L.slot_world((tray_pos[0], tray_pos[1]), yaw_deg(tray_quat), slot)
+                await w.move_cup(
+                    slot_side(slot),
+                    await self._base_xy(w, (cup_pos[0], cup_pos[1])), L.SURFACE_Z,
+                    await self._base_xy(w, slot_xy), L.SURFACE_Z + L.TRAY_T, cup_step)
+            for s in truth["seats"]:
+                await self.props.set_seat(truth["table"], s, EMPTY)
+
+            self._note(robot, "taking the tray to the dish return")
+            await w.regrip_ready()
+            await w.pick_up_tray(min(drive, 120))
+            await self._carry(robot, L.dock_pose(robot, L.RETURN_Y, False, advanced=False), rec, drive, spin)
+            await w.advance(-L.DOCK_ADVANCE)
+            self._note(robot, "done")
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 - a failed service is a result, not a crash
+            LOGGER.exception(f"waiter {robot} failed")
+            rec["error"] = f"{type(e).__name__}: {e}"
+            self._note(robot, f"failed: {e}")
+            await w.stop()
+        rec["final"] = await self._final_report(robot, rec.get("cups", 0))
+        return rec
+
+    async def _delivery_report(self, robot: str, truth: dict, cups: int) -> dict:
+        """Right after serving: which seats have an upright, full cup on their coaster."""
+        reports = [await self.props.cup_report(robot, i) for i in range(cups)]
+        out = {}
+        for seat in L.SEATS:
+            cx, cy = L.coaster_center(truth["table"], seat)
+            here = [r for r in reports
+                    if math.hypot(r["position"][0] - cx, r["position"][1] - cy) < L.COASTER_R
+                    and abs(r["position"][2] - L.SURFACE_Z) < 0.02]
+            out[seat] = {"cups": len(here),
+                         "ok": len(here) == 1 and here[0]["upright"] and here[0]["boba"] == L.BALLS_PER_CUP}
+            if here:
+                out[seat].update(tilt_deg=here[0]["tilt_deg"], boba=here[0]["boba"])
+        return out
+
+    async def _final_report(self, robot: str, cups: int) -> dict:
+        tray_pos, tray_quat = await self.props.get(L.tray_name(robot))
+        rx, ry = L.tray_at_return(robot)
+        reports = [await self.props.cup_report(robot, i) for i in range(cups)]
+        on_tray = [r for r in reports
+                   if math.hypot(r["position"][0] - tray_pos[0], r["position"][1] - tray_pos[1]) < L.TRAY_R
+                   and r["upright"]]
+        return {
+            "tray_off_target_m": round(math.hypot(tray_pos[0] - rx, tray_pos[1] - ry), 3),
+            "tray_tilt_deg": round(tilt_deg(tray_quat), 1),
+            "cups_on_tray": len(on_tray),
+            "boba_spilled": sum(L.BALLS_PER_CUP - r["boba"] for r in reports),
+        }
+
+    def _grade(self, rec: dict) -> Tuple[Dict[str, bool], List[str]]:
+        truth_seats = set(rec["guests"])
+        final = rec.get("final", {})
+        delivered = rec.get("delivered", {})
+        checks = {
+            "order_read_correctly": rec["seen_table"] == rec["table"] and set(rec["seen_guests"]) == truth_seats,
+            "every_guest_served": bool(delivered) and all(delivered[s]["ok"] for s in truth_seats),
+            "no_drink_at_an_empty_seat": bool(delivered) and all(
+                delivered[s]["cups"] == 0 for s in L.SEATS if s not in truth_seats),
+            "no_boba_spilled": bool(final) and final["boba_spilled"] == 0,
+            "tray_stayed_level": rec["max_tray_tilt_deg"] <= MAX_TRAY_TILT_DEG,
+            "table_cleared_to_dish_return": bool(final) and rec.get("error") is None
+            and final["tray_off_target_m"] <= TRAY_RETURN_TOL_M and final["cups_on_tray"] == rec.get("cups", -1),
+        }
+        problems = [name.replace("_", " ") for name, ok in checks.items() if not ok]
+        if rec.get("error"):
+            problems.insert(0, rec["error"])
+        return checks, problems
+
+    async def run_task(self, command: Mapping[str, ValueTypes]) -> dict:
+        seed = int(command.get("seed", random.randrange(1_000_000)))
+        rng = random.Random(seed)
+        rush = bool(command.get("rush", False))
+        robots = [str(r) for r in (command.get("robots") or self.waiters.keys())]
+        want_tables = dict(command.get("tables") or {})
+        want_guests = dict(command.get("guests") or {})
+        if self.dirty:
+            await self.reset()
+        self.dirty = True
+
+        # guests arrive
+        truths: Dict[str, dict] = {}
+        for r in robots:
+            if r not in self.waiters:
+                raise ValueError(f"no waiter {r!r}: this service is configured with {list(self.waiters)}")
+            table = str(want_tables.get(r) or rng.choice(L.table_names(r)))
+            if table not in L.table_names(r):
+                raise ValueError(f"waiter {r} serves tables {L.table_names(r)}, not {table!r}")
+            g = want_guests.get(r)
+            if isinstance(g, (list, tuple)):
+                seats = [str(s) for s in g]
+            else:
+                seats = rng.sample(L.SEATS, int(g) if g else rng.randint(1, len(L.SEATS)))
+            for s in seats:
+                if s not in L.SEATS:
+                    raise ValueError(f"seats are {list(L.SEATS)}, not {s!r}")
+            truths[r] = {"table": table, "seats": seats}
+            self._note(r, f"{len(seats)} guest(s) sit down at table {table}")
+            for s in seats:
+                await self.props.set_seat(table, s, WAITING)
+        await asyncio.sleep(1.5)
+
+        # the overhead camera takes the orders
+        seen = await self.overhead.tables()
+        orders: Dict[str, Optional[dict]] = {}
+        for r in robots:
+            mine = [(t, v[WAITING]) for t, v in seen.items() if L.table_robot(t) == r and v[WAITING]]
+            orders[r] = {"table": mine[0][0], "seats": mine[0][1]} if mine else None
+
+        start = time.monotonic()
+        recs = await asyncio.gather(*(self._serve(r, truths[r], orders[r], rush) for r in robots))
+        elapsed = time.monotonic() - start
+
+        checks_all, lines, ok = {}, [], True
+        for rec in recs:
+            checks, problems = self._grade(rec)
+            checks_all[rec["robot"]] = checks
+            served = sum(1 for s in rec["guests"] if rec.get("delivered", {}).get(s, {}).get("ok"))
+            lines.append(f"waiter {rec['robot']} served {served}/{len(rec['guests'])} at table {rec['table']}"
+                         + (f" ({'; '.join(problems)})" if problems else ""))
+            ok = ok and not problems
+        in_time = elapsed <= self.time_limit_s
+        if not in_time:
+            lines.append(f"took {elapsed:.0f} s, over the {self.time_limit_s:.0f} s limit")
+        passed = ok and in_time
+        metrics = {
+            "seed": seed,
+            "rush": rush,
+            "service_time_s": round(elapsed, 1),
+            "guests_served": sum(1 for rec in recs for s in rec["guests"] if rec.get("delivered", {}).get(s, {}).get("ok")),
+            "guests_total": sum(len(rec["guests"]) for rec in recs),
+            "boba_spilled": sum(rec.get("final", {}).get("boba_spilled", 0) for rec in recs),
+            "max_tray_tilt_deg": round(max(rec["max_tray_tilt_deg"] for rec in recs), 1),
+            "checks": checks_all,
+            "waiters": {rec["robot"]: {k: v for k, v in rec.items() if k not in ("robot", "served_at")} for rec in recs},
+        }
+        return {"passed": passed, "summary": ("PASS: " if passed else "FAIL: ") + "; ".join(lines), "metrics": metrics}
+
+    async def run(self, command: Mapping[str, ValueTypes]) -> dict:
+        """Run the task once, time it, and keep the result for `status`."""
+        if self.running and not self.running.done():
+            raise RuntimeError("a run is already going: send reset to stop it")
+        start = time.monotonic()
+        self.running = asyncio.current_task()
+        try:
+            result = await self.run_task(command)
+        except asyncio.CancelledError:
+            result = {"passed": False, "summary": "FAIL: the run was stopped by a reset", "metrics": {}}
+        except Exception as e:  # noqa: BLE001
             LOGGER.exception("run_task failed")
-            result = {"passed": False, "summary": f"run_task raised {type(e).__name__}: {e}", "metrics": {}}
+            result = {"passed": False, "summary": f"FAIL: run_task raised {type(e).__name__}: {e}", "metrics": {}}
+        finally:
+            self.running = None
         result.setdefault("metrics", {})["run_time_s"] = round(time.monotonic() - start, 2)
         self.last_result = result
         return result
 
     async def status(self) -> dict:
-        """The result of the last run."""
+        """The result of the last run, or what each waiter is doing if one is going."""
+        if self.running and not self.running.done():
+            return {"passed": None, "summary": "running", "running": True, "phase": dict(self.phase), "metrics": {}}
         return self.last_result or {"passed": None, "summary": "no run yet", "metrics": {}}
 
     async def do_command(
@@ -102,7 +417,20 @@ class SimJamTest(Generic, EasyResource):
         if cmd == "reset":
             return await self.reset()
         if cmd == "run":
-            return await self.run()
+            return await self.run(command)
         if cmd == "status":
             return await self.status()
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run or status.")
+        if cmd == "look":
+            # what the overhead camera reads right now, seat by seat
+            return {"tables": await self.overhead.tables(), "seats": await self.overhead.seats()}
+        if cmd == "seat":
+            # light a seat by hand: {"command": "seat", "table": "a1", "seat": "north", "state": "waiting"}
+            state = str(command.get("state", WAITING))
+            if state not in (EMPTY, WAITING, DONE):
+                raise ValueError(f"state is one of {[EMPTY, WAITING, DONE]}")
+            await self.props.set_seat(str(command["table"]), str(command["seat"]), state)
+            self.dirty = True
+            return {"table": command["table"], "seat": command["seat"], "state": state}
+        if cmd == "layout":
+            return L.layout_summary()
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look, seat or layout.")

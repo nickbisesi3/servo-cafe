@@ -35,3 +35,7 @@ dist/
 *.env
 .env*
 viam.json
+
+# Local development config: holds absolute paths on your computer
+machine-configs/local-dev.json
+run-local.log
