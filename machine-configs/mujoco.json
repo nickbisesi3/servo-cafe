@@ -36,8 +36,7 @@
           "shadow_size": 1024,
           "antialias": 2
         },
-        "physics_dt": 0.006,
-        "real_time": false
+        "physics_dt": 0.004
       }
     },
     {
