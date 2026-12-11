@@ -183,6 +183,35 @@ venv/bin/python scripts/record_run.py
 
 The script waits up to 30 minutes of wall time for the run. See the note on slow cloud simulations below.
 
+## Dashboard
+
+A live view of the café for whoever runs it: the overhead camera or a floor map with every seat light, both waiters (position, heading, speed, torso lift, head, arms, grippers, tray and cups, head camera), the service flow, the last result with each check, and an event log of everything that happened. Three buttons drive the `simjam-test` service: **Open café** (`reset`, then `run`), **Close café** (`reset`) and **Status** (`status` and `look`). It works with any machine running this repository's config.
+
+There are two versions with the same screens.
+
+**Python, on your laptop** ([`dashboard/servo_cafe_dashboard.py`](dashboard/servo_cafe_dashboard.py), one file, no other dependencies). Uses the same three environment variables as `run_demo.py`:
+
+```bash
+./setup.sh
+export VIAM_ADDRESS=<machine address>     # CONNECT tab of the machine in the Viam app
+export VIAM_API_KEY_ID=<api key id>
+export VIAM_API_KEY=<api key>
+venv/bin/python dashboard/servo_cafe_dashboard.py     # then open http://localhost:8080
+```
+
+`--port` changes the port. The event log is kept while the script runs (last 3,000 events) and downloads as CSV.
+
+**Web, as a Viam application** ([`web/`](web), React and the TypeScript SDK). Viam can host it at `https://<app>_<namespace>.viamapplications.com`, where visitors sign in with their Viam account and pick a machine, so nobody handles API keys. It is its own module, `hackathons:servo-cafe-app` ([`web/meta.json`](web/meta.json)), separate from the `servo-cafe` module, whose build it does not touch. Test it locally through Viam's login proxy:
+
+```bash
+cd web
+npm install
+npm run dev                                         # http://localhost:5173
+VIAM_MACHINE_ID=<machine id> npm run dev:viam       # in a second terminal, then open http://localhost:8012
+```
+
+Use Chrome or Edge (Firefox blocks WebRTC from `localhost`). To publish it, from `web/`: `viam module create --name servo-cafe-app --public-namespace hackathons` once, then `npm run package` and `viam module upload --upload module.tar.gz --platform any --version <next version>`. Every upload goes live at once and versions cannot be reused.
+
 ## What can go wrong
 
 - **A failed check is a result, not a crash.** The summary lists, in brackets after each waiter, the names of the checks that did not pass. For example `FAIL: waiter a served 2/3 at table a4 (every guest served; no boba spilled); waiter b served 3/3 at table b2` means waiter a failed the checks `every_guest_served` and `no_boba_spilled` (so boba did spill), and waiter b passed everything. If a waiter hit an error, such as an arm that could not reach, the error text comes first inside the brackets.
@@ -207,6 +236,7 @@ The script waits up to 30 minutes of wall time for the run. See the note on slow
 | [`src/servo_cafe/cafe.py`](src/servo_cafe/cafe.py) | Seat lights, the overhead camera's reading of them, the kitchen, the simulation clock. |
 | [`src/models/simjam_test.py`](src/models/simjam_test.py) | The `simjam-test` service: `reset`, `run`, `status` and the checks. |
 | [`scripts/run_demo.py`](scripts/run_demo.py), [`scripts/record_run.py`](scripts/record_run.py) | Run the task from a terminal, and record it as a video. |
+| [`dashboard/`](dashboard), [`web/`](web) | The dashboard: the same live view as a Python script for your laptop, and as a web app Viam can host. |
 
 Six ideas other Viam builders can reuse:
 

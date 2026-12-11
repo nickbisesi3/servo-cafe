@@ -1,0 +1,30 @@
+{
+  "name": "servo-cafe-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "dev:viam": "viam module local-app-testing --app-url http://localhost:5173 --machine-id ${VIAM_MACHINE_ID:?set VIAM_MACHINE_ID to your machine id}",
+    "package": "npm run build && tar -czf module.tar.gz meta.json dist"
+  },
+  "dependencies": {
+    "@viamrobotics/sdk": "^0.80.1",
+    "js-cookie": "^3.0.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}
