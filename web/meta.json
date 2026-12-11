@@ -1,0 +1,14 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "hackathons:servo-cafe-app",
+  "visibility": "public",
+  "url": "https://github.com/nickbisesi3/servo-cafe",
+  "description": "Servo Cafe dashboard: live floor, seat lights, robot telemetry, event log, and Open/Close café buttons for the hackathons:servo-cafe simjam-test service.",
+  "applications": [
+    {
+      "name": "servo-cafe",
+      "type": "single_machine",
+      "entrypoint": "dist/index.html"
+    }
+  ]
+}
