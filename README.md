@@ -11,6 +11,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 - Simulator: MuJoCo in the cloud (Viam simulated cloud). It also runs on a laptop.
 - Module: [`hackathons:servo-cafe`](https://app.viam.com/module/hackathons/servo-cafe)
 - Team: Servo Cafe Company
+- Live dashboard: [servo-cafe_hackathons.viamapplications.com](https://servo-cafe_hackathons.viamapplications.com) (sign in with a Viam account and pick the machine; for the judged machine, [this link opens it directly](https://servo-cafe_hackathons.viamapplications.com/machine/9b03fd6e-7c0e-4e07-8dea-41db1f14008b/)). See [Dashboard](#dashboard).
 - Video: shown above; the file is [docs/servo-cafe-run.mp4](docs/servo-cafe-run.mp4), one full run on the cloud machine sped up to 60 seconds, with captions showing what each waiter is doing
 - The run that fails: [docs/servo-cafe-rush-fail.mp4](docs/servo-cafe-rush-fail.mp4), the same cafe with `"rush": true`. The waiters hurry, 16 boba spill, one arm jams, and the result is FAIL.
 
