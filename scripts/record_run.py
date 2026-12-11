@@ -312,6 +312,8 @@ async def record(args) -> Tuple[List[Frame], Optional[str], Optional[bool]]:
                 command["seed"] = args.seed
             if args.block_s is not None:
                 command["block_s"] = args.block_s
+            if args.all_tables:
+                command["tables"] = "all"
             print(f"run ... (about four minutes; filming {args.camera})")
             started = time.monotonic()
             run = asyncio.create_task(test.do_command(command, timeout=1800))
@@ -344,6 +346,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, help="pick the same tables and guests every time")
     parser.add_argument("--rush", action="store_true", help="drive and move at full speed (the run should fail)")
     parser.add_argument("--block-s", type=float, metavar="S", help="stand a cone in each aisle, taken away after S seconds")
+    parser.add_argument("--all-tables", action="store_true", help="guests at every table; each waiter serves all four of its tables")
     parser.add_argument("--service", default="simjam-test")
     parser.add_argument("--camera", default="scene-cam", help="the camera to film (default scene-cam)")
     parser.add_argument("--fps-capture", type=float, default=4.0, metavar="FPS", help="most camera frames a second (default 4)")

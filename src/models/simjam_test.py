@@ -52,6 +52,8 @@ from servo_cafe.robot import Waiter
 LOGGER = getLogger(__name__)
 
 SECONDS_PER_GUEST = 3.0
+# drive speed (mm/s), spin speed (deg/s), cup path step (m): careful, and rushed
+SPEEDS = {False: (230, 40, 0.008), True: (381, 90, 0.03)}
 MAX_TRAY_TILT_DEG = 8.0
 TRAY_RETURN_TOL_M = 0.06
 
@@ -179,6 +181,30 @@ class SimJamTest(Generic, EasyResource):
     async def _base_xy(self, w: Waiter, world_xy: Tuple[float, float]) -> Tuple[float, float]:
         return L.world_to_base(await w.true_pose(), *world_xy)
 
+    async def _kitchen_snapshot(self, robot: str) -> Dict[str, tuple]:
+        """Where the kitchen keeps this waiter's tray, cups and boba at the start of a run."""
+        names = [L.tray_name(robot)]
+        for cup in range(L.CUPS_PER_ROBOT):
+            names.append(L.cup_name(robot, cup))
+            names += [L.ball_name(robot, cup, k) for k in range(L.BALLS_PER_CUP)]
+        return {name: await self.props.get(name) for name in names}
+
+    async def _restock(self, robot: str, home: Dict[str, tuple]) -> None:
+        """Between tables the kitchen washes up: cups and boba back on the shelf, the tray back on
+        the pass. The waiter has let go of the tray at the dish return and backed away from it."""
+        tray = L.tray_name(robot)
+        for name, (pos, quat) in home.items():
+            if name != tray:
+                await self.props.set(name, pos, quat)
+        await self.props.set(tray, *home[tray])
+        await self.clock.sleep(1.0)
+
+    @staticmethod
+    def _unserved(robot: str, truth: dict, order: Optional[dict], why: str) -> dict:
+        return {"robot": robot, "table": truth["table"], "guests": sorted(truth["seats"]),
+                "seen_table": order and order["table"], "seen_guests": sorted(order["seats"]) if order else [],
+                "delivered": {}, "error": why, "max_tray_tilt_deg": 0.0, "final": {}}
+
     async def _serve(self, robot: str, truth: dict, order: Optional[dict], rush: bool, block_s: float = 0.0,
                      debug: bool = False) -> dict:
         """One waiter's whole service. Returns what it did and measured."""
@@ -186,7 +212,7 @@ class SimJamTest(Generic, EasyResource):
         rec: dict = {"robot": robot, "table": truth["table"], "guests": sorted(truth["seats"]),
                      "seen_table": order and order["table"], "seen_guests": sorted(order["seats"]) if order else [],
                      "delivered": {}, "error": None, "max_tray_tilt_deg": 0.0}
-        drive, spin, cup_step = (381, 90, 0.03) if rush else (230, 40, 0.008)
+        drive, spin, cup_step = SPEEDS[rush]
         clearing: Optional[asyncio.Task] = None
         try:
             if not order:
@@ -388,60 +414,101 @@ class SimJamTest(Generic, EasyResource):
         block_s = min(max(float(command.get("block_s", 0) or 0), 0.0), 30.0)
         debug = bool(command.get("debug", False))
         robots = [str(r) for r in (command.get("robots") or self.waiters.keys())]
-        want_tables = dict(command.get("tables") or {})
-        want_guests = dict(command.get("guests") or {})
+        all_tables = command.get("tables") == "all" or bool(command.get("all_tables", False))
+        want_tables = {} if all_tables else dict(command.get("tables") or {})
+        want_guests = command.get("guests") or {}
         await self.reset()      # every run starts from the same cafe, whatever happened before
         self.dirty = True
 
-        # guests arrive
-        truths: Dict[str, dict] = {}
+        # guests arrive: at one table on each waiter's side, or with "tables": "all" at every table
+        jobs: Dict[str, List[dict]] = {}
         for r in robots:
             if r not in self.waiters:
                 raise ValueError(f"no waiter {r!r}: this service is configured with {list(self.waiters)}")
-            table = str(want_tables.get(r) or rng.choice(L.table_names(r)))
-            if table not in L.table_names(r):
-                raise ValueError(f"waiter {r} serves tables {L.table_names(r)}, not {table!r}")
-            g = want_guests.get(r)
-            if isinstance(g, (list, tuple)):
-                seats = [str(s) for s in g]
+            if all_tables:
+                tables = list(L.table_names(r))
             else:
-                seats = rng.sample(L.SEATS, int(g) if g else rng.randint(1, len(L.SEATS)))
-            for s in seats:
-                if s not in L.SEATS:
-                    raise ValueError(f"seats are {list(L.SEATS)}, not {s!r}")
-            truths[r] = {"table": table, "seats": seats}
-            self._note(r, f"{len(seats)} guest(s) sit down at table {table}")
-            for s in seats:
-                await self.props.set_seat(table, s, WAITING)
+                tables = [str(want_tables.get(r) or rng.choice(L.table_names(r)))]
+                if tables[0] not in L.table_names(r):
+                    raise ValueError(f"waiter {r} serves tables {L.table_names(r)}, not {tables[0]!r}")
+            jobs[r] = []
+            for table in tables:
+                g = want_guests if isinstance(want_guests, (int, float)) else (want_guests.get(table) or want_guests.get(r))
+                if isinstance(g, (list, tuple)):
+                    seats = [str(s) for s in g]
+                else:
+                    seats = rng.sample(L.SEATS, int(g) if g else rng.randint(1, len(L.SEATS)))
+                for s in seats:
+                    if s not in L.SEATS:
+                        raise ValueError(f"seats are {list(L.SEATS)}, not {s!r}")
+                jobs[r].append({"table": table, "seats": seats})
+                self._note(r, f"{len(seats)} guest(s) sit down at table {table}")
+                for s in seats:
+                    await self.props.set_seat(table, s, WAITING)
         await self.clock.sleep(1.5)
 
         # the overhead camera takes the orders
         seen = await self.overhead.tables()
         orders: Dict[str, Optional[dict]] = {}
         for r in robots:
-            mine = [(t, v[WAITING]) for t, v in seen.items() if L.table_robot(t) == r and v[WAITING]]
-            orders[r] = {"table": mine[0][0], "seats": mine[0][1]} if mine else None
+            if all_tables:
+                for job in jobs[r]:
+                    waiting = seen.get(job["table"], {}).get(WAITING)
+                    orders[job["table"]] = {"table": job["table"], "seats": waiting} if waiting else None
+            else:
+                mine = [(t, v[WAITING]) for t, v in seen.items() if L.table_robot(t) == r and v[WAITING]]
+                orders[jobs[r][0]["table"]] = {"table": mine[0][0], "seats": mine[0][1]} if mine else None
+
+        async def rounds(r: str) -> List[dict]:
+            """One waiter's tables, one tray at a time, north to south."""
+            home = await self._kitchen_snapshot(r) if len(jobs[r]) > 1 else None
+            done: List[dict] = []
+            for n, truth in enumerate(jobs[r]):
+                rec = None
+                if n:
+                    try:    # the kitchen washes up and sets the tray out again; the waiter goes back to the pass
+                        self._note(r, "back to the pass for the next tray")
+                        await self._restock(r, home)
+                        drive, spin = SPEEDS[rush][:2]
+                        await self.waiters[r].drive_to(L.dock_pose(r, L.PICKUP_Y, False, advanced=False), drive, spin)
+                    except Exception as e:  # noqa: BLE001 - a failed service is a result, not a crash
+                        LOGGER.exception(f"waiter {r} failed on its way back to the pass")
+                        await self.waiters[r].stop()
+                        rec = self._unserved(r, truth, orders[truth["table"]], f"{type(e).__name__}: {e}")
+                if rec is None:
+                    rec = await self._serve(r, truth, orders[truth["table"]], rush, block_s, debug)
+                done.append(rec)
+                if rec["error"]:
+                    done += [self._unserved(r, t, orders[t["table"]], "the waiter stopped before this table")
+                             for t in jobs[r][n + 1:]]
+                    break
+            return done
 
         start, wall_start = await self.clock.now(), time.monotonic()
-        recs = await asyncio.gather(*(self._serve(r, truths[r], orders[r], rush, block_s, debug) for r in robots))
+        recs = [rec for per_robot in await asyncio.gather(*(rounds(r) for r in robots)) for rec in per_robot]
         elapsed = await self.clock.now() - start        # simulation seconds
         sim_speed = elapsed / max(time.monotonic() - wall_start, 1e-6)
+        time_limit = self.time_limit_s * max(len(j) for j in jobs.values())
 
         checks_all, lines, ok = {}, [], True
         for rec in recs:
             checks, problems = self._grade(rec)
-            checks_all[rec["robot"]] = checks
+            mine = checks_all.setdefault(rec["robot"], {})
+            for name, good in checks.items():
+                mine[name] = mine.get(name, True) and good
             served = sum(1 for s in rec["guests"] if rec.get("delivered", {}).get(s, {}).get("ok"))
             lines.append(f"waiter {rec['robot']} served {served}/{len(rec['guests'])} at table {rec['table']}"
                          + (f" ({'; '.join(problems)})" if problems else ""))
             ok = ok and not problems
-        in_time = elapsed <= self.time_limit_s
+        in_time = elapsed <= time_limit
         if not in_time:
-            lines.append(f"took {elapsed:.0f} s, over the {self.time_limit_s:.0f} s limit")
+            lines.append(f"took {elapsed:.0f} s, over the {time_limit:.0f} s limit")
         passed = ok and in_time
         metrics = {
             "seed": seed,
             "rush": rush,
+            "tables_served": len([rec for rec in recs if not rec.get("error")]),
+            "tables_total": len(recs),
             "service_time_s": round(elapsed, 1),
             "sim_speed": round(sim_speed, 2),
             "guests_served": sum(1 for rec in recs for s in rec["guests"] if rec.get("delivered", {}).get(s, {}).get("ok")),
@@ -453,6 +520,8 @@ class SimJamTest(Generic, EasyResource):
             "checks": checks_all,
             "waiters": {rec["robot"]: {k: v for k, v in rec.items() if k not in ("robot", "served_at", "_clearing")} for rec in recs},
         }
+        if all_tables:      # "waiters" holds each waiter's last table; this holds every table
+            metrics["tables"] = {rec["table"]: {k: v for k, v in rec.items() if k not in ("served_at", "_clearing")} for rec in recs}
         return {"passed": passed, "summary": ("PASS: " if passed else "FAIL: ") + "; ".join(lines), "metrics": metrics}
 
     async def run(self, command: Mapping[str, ValueTypes]) -> dict:
