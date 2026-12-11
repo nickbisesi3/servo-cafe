@@ -117,9 +117,9 @@ def build(local: bool, mujoco_sim: str, with_module: bool = True, org_id: str = 
          # on the seats stays within what the overhead camera's seat reading allows (see build_scene.py)
          "attributes": {"lighting": {"headlight": 0.2, "skybox": [[0.20, 0.46, 0.92], [0.74, 0.87, 1.0]],
                                      "shadow_size": 1024, "antialias": 2},
-                        # 4 ms physics steps (the default is 2 ms): the cloud simulator is limited by
-                        # its processor, so half as many steps runs the cafe about twice as fast
-                        "physics_dt": 0.004}},
+                        # 6 ms physics steps (the default is 2 ms), not held back to real time: the cloud simulator is limited by
+                        # its processor, so a third as many steps runs the cafe about three times as fast
+                        "physics_dt": 0.006, "real_time": False}},
         {"name": "cafe", "api": "rdk:component:generic", "model": "viam-labs:mujoco-sim:scene",
          "frame": {"parent": "world"}, "attributes": {"world": WORLD, "mjcf": scene_path}},
     ]
