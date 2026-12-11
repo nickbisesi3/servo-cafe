@@ -33,7 +33,7 @@ A passing run: every guest got exactly one upright, full cup on the coaster in f
 
 ## Run it
 
-For someone with a Viam account and nothing else.
+For someone with a Viam account. A machine in the `hackathons` organization needs nothing else; a machine in any other organization also needs the scene file uploaded once, as described under step 5 (do that first).
 
 1. Create a machine in the [Viam app](https://app.viam.com).
 2. CONFIGURE tab, JSON view: paste [`machine-configs/mujoco.json`](machine-configs/mujoco.json). Save. (Machine not in the `hackathons` org? Do the part below the steps first.)
@@ -104,7 +104,7 @@ Add `--seed 7` to repeat the same service, or `--rush` to watch it fail.
 | Command | Returns |
 | --- | --- |
 | `{"command": "reset"}` | `{"reset": true}`. Stops any run, puts robots, trays, cups and boba back and turns every seat light off. |
-| `{"command": "run"}` | `{"passed": true or false, "summary": "...", "metrics": {...}}` after one service: three to four minutes of simulation time (see [Times](#times)). |
+| `{"command": "run"}` | `{"passed": true or false, "summary": "...", "metrics": {...}}` after one service: about four minutes of simulation time, which is five to seven minutes of waiting on the cloud machine (see [Times](#times)). |
 | `{"command": "status"}` | The last `run` result. While a run is going: `{"passed": null, "summary": "running", "running": true, "phase": {"a": "serving the far seat", "b": "carrying the tray to table b2"}, "metrics": {}}`. Before any run: `{"passed": null, "summary": "no run yet", "metrics": {}}`. |
 
 One `run`, for each waiter at the same time:
@@ -151,7 +151,7 @@ Every check is measured from the physics, per waiter, and listed under `metrics.
 | `tray_stayed_level` | The tray never tilted more than 8 degrees while carried. |
 | `table_cleared_to_dish_return` | The tray is at the dish return (within 6 cm of its spot) with every cup standing on it. |
 
-The run also fails if the service takes longer than `time_limit_s` (420 simulation seconds by default). `metrics` also holds `seed`, `rush`, `service_time_s`, `sim_speed`, `run_time_s`, `guests_served`, `guests_total`, `boba_spilled`, `max_tray_tilt_deg`, `max_cup_tilt_deg` (the most a cup leaned while a gripper held it), `waiters.<waiter>.tray_balanced` (the tray's lean in degrees before and after the waiter balanced it, for each lift), `waited_for_aisle_s`, and `waiters`: for each waiter its `table`, `guests`, what the camera read (`seen_table`, `seen_guests`), `cups`, the per-seat `delivered` report, `dwell_s`, `max_tray_tilt_deg`, `waited_for_aisle_s`, `aisle_blocked_at_y` (only when a cone was placed), `error`, and a `final` report (`tray_off_target_m`, `tray_tilt_deg`, `cups_on_tray`, `boba_spilled`). If a run is stopped or cannot start, `metrics` holds only `run_time_s`.
+The run also fails if the service takes longer than `time_limit_s` (420 simulation seconds by default). `metrics` also holds `seed`, `rush`, `service_time_s`, `sim_speed`, `run_time_s`, `guests_served`, `guests_total`, `tables_served`, `tables_total`, `boba_spilled`, `max_tray_tilt_deg`, `max_cup_tilt_deg` (the most a cup leaned while a gripper held it), `waiters.<waiter>.tray_balanced` (the tray's lean in degrees before and after the waiter balanced it, for each lift), `waited_for_aisle_s`, and `waiters`: for each waiter its `table`, `guests`, what the camera read (`seen_table`, `seen_guests`), `cups`, the per-seat `delivered` report, `dwell_s`, `max_tray_tilt_deg`, `waited_for_aisle_s`, `aisle_blocked_at_y` (only when a cone was placed), `error`, and a `final` report (`tray_off_target_m`, `tray_tilt_deg`, `cups_on_tray`, `boba_spilled`). If a run is stopped or cannot start, `metrics` holds only `run_time_s`.
 
 ### Times
 
@@ -221,7 +221,7 @@ Use Chrome or Edge (Firefox blocks WebRTC from `localhost`). To publish it, from
 
 - **A failed check is a result, not a crash.** The summary lists, in brackets after each waiter, the names of the checks that did not pass. For example `FAIL: waiter a served 2/3 at table a4 (every guest served; no boba spilled); waiter b served 3/3 at table b2` means waiter a failed the checks `every_guest_served` and `no_boba_spilled` (so boba did spill), and waiter b passed everything. If a waiter hit an error, such as an arm that could not reach, the error text comes first inside the brackets.
 - **`rush` fails on purpose.** It is there to show the test can fail.
-- **A cloud run can take much longer than its simulation time.** The cloud simulator is limited by its processor: with 4 ms physics steps (`physics_dt` on `sim-world`) it runs at about 0.7 of real time, so a run of about 4 simulated minutes takes about 6 minutes of wall time, and longer with several camera streams open. The result is the same, because the task counts simulation time. Close the camera streams you are not watching to speed it up. `metrics.sim_speed` shows how fast it ran.
+- **A cloud run can take much longer than its simulation time.** The cloud simulator is limited by its processor: with 4 ms physics steps (`physics_dt` on `sim-world`) it runs at 0.6 to 0.75 of real time, so a run of about 4 simulated minutes takes 5 to 7 minutes of wall time, and longer with several camera streams open. A run that has been going for 7 minutes has not hung: `{"command": "status"}` shows what each waiter is doing. The result is the same, because the task counts simulation time. Close the camera streams you are not watching to speed it up. `metrics.sim_speed` shows how fast it ran.
 - **Saving the machine config restarts the simulation.** Wait until the machine is **Online** again before sending `run`. You do not need `reset` first: `run` always resets the cafe before it starts.
 - **`a run is already going`.** Send `reset` to stop it.
 - **A cloud simulation stops after 60 idle minutes.** The config includes Viam's public `keep-sim-running` fragment to prevent that. If it stopped anyway, start it again from the machine's page.
